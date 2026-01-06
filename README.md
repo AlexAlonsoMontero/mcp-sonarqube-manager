@@ -11,6 +11,7 @@ Este servidor proporciona una interfaz intuitiva para consultar proyectos, anali
 ## ✨ Características
 
 ### 📊 Gestión de Proyectos
+
 - ✅ Listar todos los proyectos de SonarQube
 - ✅ Obtener métricas de calidad (LOC, coverage, bugs, vulnerabilidades, code smells)
 - ✅ Consultar resultados de Quality Gate
@@ -19,6 +20,7 @@ Este servidor proporciona una interfaz intuitiva para consultar proyectos, anali
 - ✅ Obtener alertas de un proyecto
 
 ### 🐛 Gestión de Issues
+
 - ✅ Listar issues por severidad (BLOCKER, CRITICAL, MAJOR, MINOR, INFO)
 - ✅ Filtrar issues por tipo (BUG, VULNERABILITY, CODE_SMELL)
 - ✅ Consultar issues por regla específica
@@ -27,17 +29,20 @@ Este servidor proporciona una interfaz intuitiva para consultar proyectos, anali
 - ✅ Buscar issues en componentes específicos
 
 ### 🌿 Gestión de Branches
+
 - ✅ Listar ramas analizadas de un proyecto
 - ✅ Obtener métricas de calidad de una rama específica
 - ✅ Ver el estado del Quality Gate por rama
 - ✅ Comparar métricas entre ramas
 
 ### 📏 Gestión de Reglas
+
 - ✅ Obtener detalles completos de una regla
 - ✅ Buscar reglas por lenguaje y tags
 - ✅ Ver descripción, severidad, tipo y ejemplos de código
 
 ### 🔧 Sistema
+
 - ✅ Verificar versión de SonarQube
 - ✅ Comprobar estado de salud del servidor
 - ✅ Actualizar caché de proyectos
@@ -73,6 +78,7 @@ pip install fastmcp python-sonarqube-api python-dotenv
 ```
 
 Las dependencias principales son:
+
 - `fastmcp`: Framework para crear servidores MCP
 - `python-sonarqube-api`: Cliente Python para la API de SonarQube
 - `python-dotenv`: Gestión de variables de entorno
@@ -144,9 +150,7 @@ Edita el archivo `mcp.json` y añade la configuración del servidor:
   "mcpServers": {
     "sonarqube-manager": {
       "command": "python",
-      "args": [
-        "/ruta/absoluta/a/mcp-py-sonarqube/src/main.py"
-      ],
+      "args": ["/ruta/absoluta/a/mcp-py-sonarqube/src/main.py"],
       "env": {
         "SONARQUBE_SERVER_URL": "http://tu-servidor-sonarqube:9000",
         "SONARQUBE_TOKEN": "tu_token_de_autenticacion"
@@ -157,6 +161,7 @@ Edita el archivo `mcp.json` y añade la configuración del servidor:
 ```
 
 **⚠️ Importante:**
+
 - Reemplaza `/ruta/absoluta/a/mcp-py-sonarqube` con la ruta real donde clonaste el proyecto
 - Asegúrate de usar rutas absolutas, no relativas
 - En Windows, usa barras invertidas dobles (`\\`) o barras normales (`/`)
@@ -168,9 +173,7 @@ Edita el archivo `mcp.json` y añade la configuración del servidor:
   "mcpServers": {
     "sonarqube-manager": {
       "command": "python",
-      "args": [
-        "/home/usuario/proyectos/mcp-py-sonarqube/src/main.py"
-      ],
+      "args": ["/home/usuario/proyectos/mcp-py-sonarqube/src/main.py"],
       "env": {
         "SONARQUBE_SERVER_URL": "http://192.168.1.100:9000",
         "SONARQUBE_TOKEN": "squ_abcd1234efgh5678..."
@@ -187,9 +190,7 @@ Edita el archivo `mcp.json` y añade la configuración del servidor:
   "mcpServers": {
     "sonarqube-manager": {
       "command": "python",
-      "args": [
-        "C:/Users/usuario/proyectos/mcp-py-sonarqube/src/main.py"
-      ],
+      "args": ["C:/Users/usuario/proyectos/mcp-py-sonarqube/src/main.py"],
       "env": {
         "SONARQUBE_SERVER_URL": "http://192.168.1.100:9000",
         "SONARQUBE_TOKEN": "squ_abcd1234efgh5678..."
@@ -231,11 +232,13 @@ Una vez configurado el servidor MCP en VS Code, puedes interactuar con SonarQube
 ### Ejemplos de comandos
 
 #### Consultar proyectos
+
 ```
 Lista todos los proyectos de SonarQube
 ```
 
 #### Analizar métricas
+
 ```
 Muéstrame las métricas de calidad del proyecto "nombre-proyecto"
 ```
@@ -245,6 +248,7 @@ Muéstrame las métricas de calidad del proyecto "nombre-proyecto"
 ```
 
 #### Gestionar issues
+
 ```
 Lista los issues críticos del proyecto "api-backend"
 ```
@@ -258,6 +262,7 @@ Muéstrame todos los bugs del proyecto "frontend-app"
 ```
 
 #### Explorar branches
+
 ```
 Lista las ramas analizadas del proyecto "microservicio-1"
 ```
@@ -267,6 +272,7 @@ Compara las métricas de la rama "develop" con "main" del proyecto "web-app"
 ```
 
 #### Información de reglas
+
 ```
 Explícame la regla "python:S1192"
 ```
@@ -276,6 +282,7 @@ Busca reglas de Java relacionadas con seguridad
 ```
 
 #### Estado del sistema
+
 ```
 ¿Cuál es el estado de salud de SonarQube?
 ```
@@ -331,6 +338,7 @@ mcp-py-sonarqube/
 ### El caché de proyectos está desactualizado
 
 Usa la herramienta de actualización:
+
 ```
 Actualiza el caché de proyectos de SonarQube
 ```
