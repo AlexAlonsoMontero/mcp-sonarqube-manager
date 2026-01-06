@@ -354,11 +354,20 @@ Este proyecto está en fase beta y agradecemos cualquier contribución:
 
 ## 📝 Licencia
 
-[Especificar licencia aquí]
+Este proyecto está licenciado exclusivamente para **uso no comercial**. No se permite el uso de este código con fines de lucro sin autorización expresa del autor.
+
+### Términos de Uso
+
+- ✅ **Permitido:** Uso personal, educativo, investigación, proyectos de código abierto sin ánimo de lucro
+- ❌ **No permitido:** Uso comercial, redistribución con fines de lucro, incorporación en productos comerciales
+
+Para uso comercial o con fines de lucro, contacta con el autor para obtener autorización.
 
 ## 📧 Contacto
 
-[Información de contacto aquí]
+Para consultas, permisos comerciales o más información:
+
+📬 **Email:** lxalonso@gmail.com
 
 ---
 
