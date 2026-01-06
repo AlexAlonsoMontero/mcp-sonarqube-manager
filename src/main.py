@@ -1,61 +1,24 @@
-import os
-
-from dotenv import load_dotenv
 from fastmcp import FastMCP
-from sonarqube import SonarQubeClient
 
-load_dotenv()
+from cache import load_projects_cache
+from config import sonar
+from tools.issues import register_issue_tools
+from tools.projects import register_project_tools
+from tools.system import register_system_tools
+
 mcp = FastMCP("SonarQube-Manager")
-sonar = SonarQubeClient(
-    token=os.getenv("SONARQUBE_TOKEN"),
-    sonarqube_url=os.getenv("SONARQUBE_SERVER_URL"),
-)
 
-@mcp.tool()
-def list_sonarqube_projects() -> dict:
-    try:
-        projects = sonar.projects.search_projects()
-        if isinstance(projects, dict) and 'components' in projects:
-            projects = projects['components']
-
-        output = []
-        for p in projects:
-            output.append({
-                "name": p['name'],
-                "key": p['key']
-            })
-
-        return {
-            "projects": output,
-            "total": len(output)
-        }
-    except Exception:
-        return {
-            "projects": [],
-            "total": 0
-        }
-
-
-
-@mcp.tool()
-def get_sonnarqube_version() -> str:
-    try:
-      # Cambiamos a sonar.system.get_version() que es el estándar actual
-        version = sonar.server.get_server_version()
-        
-        return (f"Conectado a SonarQube versión: {version}")
-    except Exception as e:
-        return (f"❌ Error de conexión: {e}")
-    
-
-#--- INICIO DEL SERVIDOR MCP ---#
+# Registrar todas las herramientas
+register_project_tools(mcp)
+register_issue_tools(mcp)
+register_system_tools(mcp)
 
 if __name__ == "__main__":
-    # Prueba de conexión rápida al arrancar
     try:
-        sonar.system.get_version() 
-        print("🚀 Servidor MCP SonarQube iniciado y conectado.")
-    except:
-        print("⚠️ Servidor iniciado, pero no se pudo verificar la conexión con SonarQube.")
+        version = sonar.server.get_server_version()
+        print(f"🚀 Servidor MCP SonarQube iniciado. Versión: {version}")
+        load_projects_cache()
+    except Exception as e:
+        print(f"⚠️ Servidor iniciado, pero no se pudo verificar la conexión: {e}")
     
     mcp.run()
