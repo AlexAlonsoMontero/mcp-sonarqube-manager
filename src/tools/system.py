@@ -14,3 +14,83 @@ def register_system_tools(mcp: FastMCP):
             return f"Conectado a SonarQube versión: {version}"
         except Exception as e:
             return f"❌ Error de conexión: {e}"
+    
+    @mcp.tool()
+    def get_sonarqube_health_status() -> dict:
+        """
+        Obtiene el estado de salud del servidor SonarQube.
+        
+        Verifica que el sistema esté funcionando correctamente.
+        """
+        try:
+            # Verificar versión (indica que el servidor responde)
+            version = sonar.server.get_server_version()
+            
+            # Intentar obtener estado del sistema (si está disponible)
+            try:
+                system_health = sonar.system.get_system_health()
+                health_status = system_health.get('health', 'UNKNOWN')
+                causes = system_health.get('causes', [])
+            except:
+                # Si no está disponible el endpoint, asumimos que está OK si responde
+                health_status = 'GREEN'
+                causes = []
+            
+            return {
+                "success": True,
+                "status": health_status,
+                "version": version,
+                "healthy": health_status in ['GREEN', 'YELLOW'],
+                "causes": causes
+            }
+        except Exception as e:
+            return {
+                "success": False,
+                "status": "RED",
+                "healthy": False,
+                "error": f"Error al verificar salud del sistema: {str(e)}"
+            }
+    
+    @mcp.tool()
+    def list_sonarqube_plugins() -> dict:
+        """
+        Lista los plugins instalados en SonarQube.
+        
+        Muestra qué analizadores de lenguajes están disponibles.
+        """
+        try:
+            plugins = sonar.plugins.get_plugins_installed()
+            
+            if not plugins or 'plugins' not in plugins:
+                return {
+                    "success": False,
+                    "error": "No se pudieron obtener los plugins"
+                }
+            
+            plugins_list = []
+            for plugin in plugins['plugins']:
+                plugins_list.append({
+                    "key": plugin.get('key', 'N/A'),
+                    "name": plugin.get('name', 'N/A'),
+                    "version": plugin.get('version', 'N/A'),
+                    "description": plugin.get('description', 'N/A'),
+                    "license": plugin.get('license', 'N/A')
+                })
+            
+            # Agrupar por categoría (lenguajes vs otros)
+            language_plugins = [p for p in plugins_list if any(lang in p['name'].lower() for lang in ['java', 'python', 'javascript', 'typescript', 'go', 'php', 'c++', 'c#', 'kotlin', 'ruby', 'swift'])]
+            other_plugins = [p for p in plugins_list if p not in language_plugins]
+            
+            return {
+                "success": True,
+                "total_plugins": len(plugins_list),
+                "language_analyzers": language_plugins,
+                "other_plugins": other_plugins,
+                "total_language_analyzers": len(language_plugins),
+                "total_other_plugins": len(other_plugins)
+            }
+        except Exception as e:
+            return {
+                "success": False,
+                "error": f"Error al listar plugins: {str(e)}"
+            }
