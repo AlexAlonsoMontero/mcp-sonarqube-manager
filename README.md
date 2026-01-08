@@ -227,6 +227,35 @@ Muéstrame las métricas de calidad del proyecto "mi-proyecto"
 
 ## 🚀 Uso
 
+### Configuración para OpenCode (cliente opencode)
+
+Si usas el cliente OpenCode, la configuración de MCP sigue el esquema de OpenCode. A continuación un ejemplo (JSON/JSONC) que muestra la estructura mínima. Ajusta `command` y `environment` según tu entorno:
+
+```json
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "sonarqube-manager": {
+      "type": "local",
+      "command": [
+        "python",
+        "/home/alex/Programacion/mcps/mcp-py-sonarqube/src/main.py"
+      ],
+      "enabled": true,
+      "environment": {
+        "SONARQUBE_SERVER_URL": "http://tu-servidor-sonarqube:9000",
+        "SONARQUBE_TOKEN": "squ_abcd1234efgh5678..."
+      }
+    }
+  }
+}
+```
+
+- Reemplaza `sonarqube-manager` por otro nombre si prefieres exponerlo con otro identificador.
+- Edita `SONARQUBE_SERVER_URL` y `SONARQUBE_TOKEN` con tu servidor y token reales (o elimina las variables y usa un `.env` local si prefieres).
+- Si usas rutas distintas o un entorno virtual, cambia `command` por la invocación adecuada (por ejemplo `"command": ["/home/usuario/venv/bin/python", "/ruta/.../src/main.py"]`).
+- Ten en cuenta que algunos clientes requieren JSON estricto (sin comentarios ni comas finales). Si tu cliente no acepta comentarios, elimina las líneas comentadas.
+
 Una vez configurado el servidor MCP en VS Code, puedes interactuar con SonarQube de forma natural a través del chat de GitHub Copilot.
 
 ### Ejemplos de comandos
