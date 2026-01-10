@@ -1,0 +1,184 @@
+═══════════════════════════════════════════════════════════════════════════════
+INSTRUCCIONES PARA IA - PLAN CRÍTICO mcp-sonarqube-manager
+═══════════════════════════════════════════════════════════════════════════════
+
+OBJETIVO: Resolver 12 issues CRITICAL en mcp-sonarqube-manager
+
+PROYECTO: /home/alex/Programacion/mcps/mcp-py-sonarqube
+
+═══════════════════════════════════════════════════════════════════════════════
+GRUPO 1A: REFACTORIZAR COMPLEJIDAD COGNITIVA (4-5 HORAS)
+═══════════════════════════════════════════════════════════════════════════════
+
+ARCHIVO: src/tools/projects.py (Complejidad 198→15)
+ACCIÓN:
+1. Leer función register_project_tools() completa
+2. Crear 3 nuevas funciones privadas:
+   - _register_project_listing_tools(mcp) → list, search, update tools
+   - _register_project_metrics_tools(mcp) → metrics, gate, duplication, complexity
+   - _register_project_analysis_tools(mcp) → details, history, comparison, summary
+3. register_project_tools() solo llama a las 3 funciones
+4. Mantener decoradores @mcp.tool() en cada función
+
+ARCHIVO: src/tools/issues.py (Complejidad 93→15)
+ACCIÓN:
+1. Crear 2 nuevas funciones privadas:
+   - _register_issue_listing_tools(mcp) → list by severity/type, search file
+   - _register_issue_management_tools(mcp) → details, stats, comment, assign, status
+2. register_issue_tools() solo llama a las 2 funciones
+
+ARCHIVO: src/tools/branches.py (Complejidad 63→15)
+ACCIÓN:
+1. Crear 2 nuevas funciones privadas:
+   - _register_branch_listing_tools(mcp) → list, get metrics
+   - _register_branch_comparison_tools(mcp) → compare branches
+2. register_branch_tools() solo llama a las 2 funciones
+
+ARCHIVO: src/tools/rules.py (Complejidad 42→15)
+ACCIÓN:
+1. Crear 2 nuevas funciones privadas:
+   - _register_rule_search_tools(mcp) → search by language, list active
+   - _register_rule_details_tools(mcp) → get rule details
+2. register_rule_tools() solo llama a las 2 funciones
+
+ARCHIVO: src/tools/system.py (Complejidad 16→15)
+ACCIÓN:
+1. Crear 1 función privada:
+   - _get_server_info() → consolidar lógica de server
+2. Llamarla desde register_system_tools()
+
+VALIDAR DESPUÉS:
+$ pytest tests/test_core_functionality.py -v
+
+═══════════════════════════════════════════════════════════════════════════════
+GRUPO 1B: EXCEPCIONES GENÉRICAS (1 HORA)
+═══════════════════════════════════════════════════════════════════════════════
+
+ARCHIVO: src/tools/projects.py
+LÍNEA 202: Cambiar "except:" → "except (ValueError, KeyError) as e:"
+LÍNEA 395: Cambiar "except:" → "except Exception as e:" + log error
+LÍNEA 574: Cambiar "except:" → "except (ValueError, KeyError) as e:"
+LÍNEA 582: Cambiar "except:" → "except (ValueError, KeyError) as e:"
+
+ARCHIVO: src/tools/issues.py
+LÍNEA 474: Cambiar "except:" → "except Exception as e:" + log error
+
+ARCHIVO: src/tools/system.py
+ENCONTRAR y CAMBIAR todos los "except:" → "except Exception as e:" + log
+
+PATRÓN:
+except (ValueError, KeyError) as e:
+    return {"success": False, "error": f"Error: {str(e)}"}
+
+VALIDAR DESPUÉS:
+$ pytest tests/test_core_functionality.py -v
+
+═══════════════════════════════════════════════════════════════════════════════
+GRUPO 2A: CONDICIONALES ANIDADAS (30 MINUTOS)
+═══════════════════════════════════════════════════════════════════════════════
+
+ARCHIVO: src/tools/branches.py
+LÍNEA 201: Encontrar expresión condicional anidada
+ACCIÓN: Extraer a variable intermedia
+
+ANTES:
+if condition1 and (condition2 or condition3):
+
+DESPUÉS:
+is_valid = condition1 and (condition2 or condition3)
+if is_valid:
+
+REPETIR para los 3 issues encontrados en línea 201
+
+VALIDAR:
+$ pytest tests/ -v
+
+═══════════════════════════════════════════════════════════════════════════════
+GRUPO 2B: TESTS Y CÓDIGO (30 MINUTOS)
+═══════════════════════════════════════════════════════════════════════════════
+
+ARCHIVO: tests/test_core_functionality.py
+LÍNEA 213: Cambiar comparación flotante
+ANTES: assert result == 2.0
+DESPUÉS: assert math.isclose(result, 2.0, rel_tol=1e-9)
+IMPORTAR: from math import isclose (al inicio del archivo)
+
+LÍNEA 286: Cambiar excepción genérica
+ANTES: except Exception:
+DESPUÉS: except ValueError: (o la excepción específica)
+
+ARCHIVO: src/main.py
+LÍNEA 2x: Encontrar f-strings vacíos f"texto {}"
+CAMBIAR: Remover f y llaves: "texto {}"
+
+VALIDAR:
+$ pytest tests/ -v
+
+═══════════════════════════════════════════════════════════════════════════════
+GRUPO 2C: PARÁMETROS SNAKE_CASE (15 MINUTOS)
+═══════════════════════════════════════════════════════════════════════════════
+
+ARCHIVO: src/config.py
+CAMBIOS:
+- projectKey → project_key (buscar todas las ocurrencias)
+- sinceLeakPeriod → since_leak_period
+- onlyMine → only_mine
+
+UBICACIONES: Funciones de ExtendedSonarQubeClient
+
+VALIDAR:
+$ pytest tests/ -v
+
+═══════════════════════════════════════════════════════════════════════════════
+GRUPO 2D: VARIABLE NO USADA (5 MINUTOS)
+═══════════════════════════════════════════════════════════════════════════════
+
+ARCHIVO: src/tools/issues.py
+LÍNEA 224: Remover variable "result" no usada
+
+VALIDAR:
+$ pytest tests/ -v
+
+═══════════════════════════════════════════════════════════════════════════════
+VALIDACIÓN FINAL PARA TODOS LOS GRUPOS
+═══════════════════════════════════════════════════════════════════════════════
+
+DESPUÉS DE CADA GRUPO:
+
+1. Ejecutar tests:
+   $ source venv/bin/activate
+   $ pytest tests/ -v
+   $ pytest tests/ --cov=src --cov-report=term-missing
+
+2. Verificar sin errores de sintaxis:
+   $ python -m py_compile src/tools/projects.py
+   $ python -m py_compile src/tools/issues.py
+   etc.
+
+3. Hacer commit con mensaje descriptivo:
+   $ git add .
+   $ git commit -m "Group XY: descripción breve"
+
+═══════════════════════════════════════════════════════════════════════════════
+COMMITS A HACER
+═══════════════════════════════════════════════════════════════════════════════
+
+1. Group 1A: refactor: reduce cognitive complexity in tools (198→15, 93→15, etc)
+2. Group 1B: fix: specify exception types in error handlers
+3. Group 2A: refactor: simplify nested conditionals in branches.py
+4. Group 2B: fix: correct floating point and empty f-strings
+5. Group 2C: style: rename parameters to snake_case (PEP8)
+6. Group 2D: refactor: remove unused variables
+
+═══════════════════════════════════════════════════════════════════════════════
+TIEMPO TOTAL ESTIMADO: 6-7 HORAS
+═══════════════════════════════════════════════════════════════════════════════
+
+Group 1A: 4-5 horas (refactorización de funciones grandes)
+Group 1B: 1 hora (cambiar excepciones)
+Group 2A: 30 minutos (condicionales)
+Group 2B: 30 minutos (tests)
+Group 2C: 15 minutos (parámetros)
+Group 2D: 5 minutos (limpiar variables)
+
+═══════════════════════════════════════════════════════════════════════════════
