@@ -308,15 +308,24 @@ def register_issue_tools(mcp: FastMCP):
             }
         
         try:
-            result = sonar.issues.issue_add_comment(
+            # Usar el método extendido del cliente SonarQube
+            result = sonar.add_comment_to_issue(
                 issue=issue_key,
                 text=comment
             )
             
+            # Verificar si hubo un error en la respuesta
+            if isinstance(result, dict) and 'errors' in result:
+                return {
+                    "success": False,
+                    "error": f"Error del servidor: {result['errors']}"
+                }
+            
             return {
                 "success": True,
                 "message": f"Comentario añadido al issue '{issue_key}'",
-                "issue_key": issue_key
+                "issue_key": issue_key,
+                "comment_text": comment[:100] + "..." if len(comment) > 100 else comment
             }
         except Exception as e:
             return {
@@ -450,7 +459,7 @@ def register_issue_tools(mcp: FastMCP):
                 # Añadir comentario si se proporcionó
                 if comment and comment.strip():
                     try:
-                        sonar.issues.issue_add_comment(
+                        sonar.add_comment_to_issue(
                             issue=issue_key,
                             text=comment
                         )

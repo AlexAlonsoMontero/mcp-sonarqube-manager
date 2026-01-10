@@ -55,11 +55,60 @@ class HotspotsAPI:
 
 
 class ExtendedSonarQubeClient(SonarQubeClient):
-    """Extensión del cliente SonarQube con soporte para Hotspots"""
+    """Extensión del cliente SonarQube con soporte para Hotspots y operaciones de escritura en issues"""
     
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.hotspots = HotspotsAPI(self)
+    
+    def add_comment_to_issue(self, issue, text):
+        """
+        Añade un comentario a un issue.
+        
+        :param issue: Clave del issue
+        :param text: Texto del comentario
+        :return: Respuesta del servidor
+        """
+        url = f"{self.base_url}/api/issues/add_comment"
+        data = {
+            'issue': issue,
+            'text': text
+        }
+        
+        response = self.session.post(url, data=data)
+        return response.json()
+    
+    def delete_comment_from_issue(self, comment):
+        """
+        Elimina un comentario de un issue.
+        
+        :param comment: Clave del comentario
+        :return: Respuesta del servidor
+        """
+        url = f"{self.base_url}/api/issues/delete_comment"
+        data = {
+            'comment': comment
+        }
+        
+        response = self.session.post(url, data=data)
+        return response.json()
+    
+    def edit_issue_comment(self, comment, text):
+        """
+        Edita un comentario existente.
+        
+        :param comment: Clave del comentario
+        :param text: Nuevo texto del comentario
+        :return: Respuesta del servidor
+        """
+        url = f"{self.base_url}/api/issues/edit_comment"
+        data = {
+            'comment': comment,
+            'text': text
+        }
+        
+        response = self.session.post(url, data=data)
+        return response.json()
 
 
 sonar = ExtendedSonarQubeClient(
