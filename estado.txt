@@ -1,0 +1,63 @@
+3. ❌ get_project_security_hotspots
+Error: 'SonarQubeClient' object has no attribute 'hotspots'
+Causa: Módulo de seguridad no implementado en el cliente
+Impacto: No se detectan puntos críticos de seguridad
+Alternativa: Buscar por tipo "SECURITY_HOTSPOT" en issues
+
+
+🔥 Comandos Fallidos por Categoría
+📊 Proyectos (4 comandos)
+
+
+
+
+
+4. ❌ compare_project_metrics_with_previous
+Error: Datos históricos no disponibles
+Causa: Dependencia de analysis_history no funcional
+Impacto: No se comparan tendencias temporales
+Alternativa: Guardar métricas manualmente
+---
+
+🐛 Issues (3 comandos)
+5. ❌ change_sonarqube_issue_status
+Error: 'SonarQubeIssues' object has no attribute 'issue_do_transition'
+Causa: API no implementa operaciones de escritura
+Impacto: No se puede cambiar estado de issues
+Alternativa: Llamada REST directa a SonarQube API
+6. ❌ add_comment_to_issue
+Error: 'SonarQubeIssues' object has no attribute 'issue_add_comment'
+Causa: API no implementa operaciones de escritura
+Impacto: No se pueden añadir comentarios
+Alternativa: Llamada REST directa
+7. ❌ assign_issue_to_user
+Error: 'SonarQubeIssues' object has no attribute 'issue_assign'
+Causa: API no implementa operaciones de escritura
+Impacto: No se pueden asignar issues
+Alternativa: Llamada REST directa
+---
+📏 Reglas (1 comando)
+8. ❌ get_rule_details
+Error: 'SonarQubeRules' object has no attribute 'get_rule'
+Causa: Método no implementado en el cliente
+Impacto: No se obtienen detalles de reglas específicas
+Alternativa: Usar search_rules con filtro
+---
+🔧 Sistema (1 comando)
+9. ❌ list_sonarqube_plugins
+Error: 'SonarQubeClient' object has no attribute 'plugins'
+Causa: Módulo de plugins no implementado
+Impacto: No se listan plugins instalados
+Alternativa: Ninguna directa
+---
+🔍 Causas Raíz
+1. Limitaciones de la API python-sonarqube-api v1.3.1
+- No expone todos los endpoints de SonarQube REST API
+- Falta implementación de operaciones de escritura
+- Módulos incompletos (plugins, security)
+2. Versiones Incompatibles
+- SonarQube 25.12.0 es muy reciente
+- El cliente python puede estar desactualizado
+3. Diseño del Cliente
+- Enfoque principalmente en operaciones de lectura
+- Métodos de escritura no priorizados

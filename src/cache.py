@@ -9,6 +9,8 @@ def load_projects_cache():
         projects = sonar.projects.search_projects()
         if isinstance(projects, dict) and 'components' in projects:
             projects = projects['components']
+        elif not projects:
+            projects = []
         
         PROJECTS_CACHE = [
             {"name": p['name'], "key": p['key']}

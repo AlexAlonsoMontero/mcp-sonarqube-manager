@@ -574,3 +574,135 @@ def register_project_tools(mcp: FastMCP):
             report["issues_summary"] = {}
         
         return report
+    
+    @mcp.tool()
+    def get_project_security_issues(project_name: str) -> dict:
+        """
+        Obtiene los issues de seguridad de un proyecto (Vulnerabilities).
+        
+        Lista los problemas de seguridad confirmados que requieren acción inmediata.
+        """
+        project_key = get_project_key_by_name(project_name)
+        
+        if not project_key:
+            return {
+                "success": False,
+                "error": f"Proyecto '{project_name}' no encontrado en el caché"
+            }
+        
+        try:
+            # Buscar vulnerabilities (issues de seguridad)
+            issues = sonar.issues.search_issues(
+                componentKeys=project_key,
+                types=['VULNERABILITY']
+            )
+            
+            if isinstance(issues, dict) and 'issues' in issues:
+                issues_list = issues['issues']
+            else:
+                issues_list = []
+            
+            output = []
+            for issue in issues_list:
+                output.append({
+                    "key": issue.get('key', 'N/A'),
+                    "component": issue.get('component', 'N/A'),
+                    "message": issue.get('message', 'N/A'),
+                    "severity": issue.get('severity', 'N/A'),
+                    "status": issue.get('status', 'N/A'),
+                    "type": issue.get('type', 'N/A'),
+                    "line": issue.get('line', 'N/A'),
+                    "rule": issue.get('rule', 'N/A'),
+                    "effort": issue.get('effort', 'N/A')
+                })
+            
+            # Estadísticas adicionales
+            severity_stats = {}
+            for issue in output:
+                severity = issue['severity']
+                severity_stats[severity] = severity_stats.get(severity, 0) + 1
+            
+            return {
+                "success": True,
+                "project": project_name,
+                "security_issues": output,
+                "total": len(output),
+                "by_severity": severity_stats,
+                "note": "Security Vulnerabilities requieren acción inmediata"
+            }
+        except Exception as e:
+            return {
+                "success": False,
+                "error": f"Error al obtener security issues: {str(e)}"
+            }
+    
+    @mcp.tool()
+    def get_project_security_hotspots(project_name: str) -> dict:
+        """
+        Obtiene los Security Hotspots de un proyecto.
+        
+        Security Hotspots son puntos de código que requieren revisión manual de seguridad,
+        a diferencia de Vulnerabilities que son problemas confirmados.
+        """
+        project_key = get_project_key_by_name(project_name)
+        
+        if not project_key:
+            return {
+                "success": False,
+                "error": f"Proyecto '{project_name}' no encontrado en el caché"
+            }
+        
+        try:
+            # Buscar hotspots del proyecto
+            hotspots_response = sonar.hotspots.search_hotspots(
+                projectKey=project_key,
+                ps=500  # Obtener hasta 500 hotspots
+            )
+            
+            if isinstance(hotspots_response, dict) and 'hotspots' in hotspots_response:
+                hotspots_list = hotspots_response['hotspots']
+            else:
+                hotspots_list = []
+            
+            output = []
+            for hotspot in hotspots_list:
+                output.append({
+                    "key": hotspot.get('key', 'N/A'),
+                    "component": hotspot.get('component', 'N/A'),
+                    "message": hotspot.get('message', 'N/A'),
+                    "status": hotspot.get('status', 'N/A'),
+                    "resolution": hotspot.get('resolution', 'N/A'),
+                    "line": hotspot.get('line', 'N/A'),
+                    "rule": hotspot.get('rule', 'N/A'),
+                    "vulnerabilityProbability": hotspot.get('vulnerabilityProbability', 'N/A'),
+                    "creationDate": hotspot.get('creationDate', 'N/A'),
+                    "updateDate": hotspot.get('updateDate', 'N/A'),
+                    "assignee": hotspot.get('assignee', 'N/A')
+                })
+            
+            # Estadísticas adicionales
+            status_stats = {}
+            for hotspot in output:
+                status = hotspot['status']
+                status_stats[status] = status_stats.get(status, 0) + 1
+            
+            resolution_stats = {}
+            for hotspot in output:
+                resolution = hotspot['resolution']
+                if resolution != 'N/A':
+                    resolution_stats[resolution] = resolution_stats.get(resolution, 0) + 1
+            
+            return {
+                "success": True,
+                "project": project_name,
+                "security_hotspots": output,
+                "total": len(output),
+                "by_status": status_stats,
+                "by_resolution": resolution_stats if resolution_stats else None,
+                "note": "Security Hotspots requieren revisión manual"
+            }
+        except Exception as e:
+            return {
+                "success": False,
+                "error": f"Error al obtener security hotspots: {str(e)}"
+            }

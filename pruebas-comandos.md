@@ -64,7 +64,7 @@ update_projects_cache
 
 ---
 
-## 📊 Gestión de Proyectos (12 comandos)
+## 📊 Gestión de Proyectos (10 comandos)
 
 ### ✅ 1. `list_sonarqube_projects`
 **Propósito**: Listar todos los proyectos disponibles
@@ -154,15 +154,6 @@ get_project_quality_metrics(project_name="family-points")
 
 ---
 
-### ✅ 4. `get_project_quality_gate_status`
-**Propósito**: Obtener estado del Quality Gate
-
-**Comando**:
-```bash
-get_project_quality_gate_status(project_name="family-points")
-```
-
-**Resultado Esperado**:
 ```json
 {
   "success": true,
@@ -223,15 +214,6 @@ get_project_details(project_name="family-points")
 
 ---
 
-### ✅ 6. `get_project_analysis_history`
-**Propósito**: Obtener historial de análisis
-
-**Comando**:
-```bash
-get_project_analysis_history(project_name="family-points", page_size=5)
-```
-
-**Resultado Esperado**:
 ```json
 {
   "success": true,
@@ -285,15 +267,6 @@ get_project_duplication_metrics(project_name="family-points")
 
 ---
 
-### ✅ 8. `get_project_security_hotspots`
-**Propósito**: Obtener hotspots de seguridad
-
-**Comando**:
-```bash
-get_project_security_hotspots(project_name="family-points")
-```
-
-**Resultado Esperado**:
 ```json
 {
   "success": true,
@@ -458,7 +431,7 @@ get_project_summary_report(project_name="family-points")
 
 ---
 
-## 🐛 Gestión de Issues (9 comandos)
+## 🐛 Gestión de Issues (10 comandos)
 
 ### ✅ 1. `list_sonarqube_issues_by_severity`
 **Propósito**: Listar issues por severidad
@@ -1217,13 +1190,6 @@ list_sonarqube_projects
 get_project_quality_metrics(project_name="family-points")
 
 # 3. Estado Quality Gate
-get_project_quality_gate_status(project_name="family-points")
-
-# 4. Issues críticos
-list_sonarqube_issues_by_severity(project_name="family-points", severity="CRITICAL")
-
-# 5. Reporte resumido
-get_project_summary_report(project_name="family-points")
 ```
 
 **Verificación**:
@@ -1355,7 +1321,7 @@ Durante la ejecución de las pruebas, registrar:
 
 Esta batería de pruebas proporciona una cobertura completa del MCP SonarQube Manager, verificando:
 
-1. **Funcionalidad Completa**: Todos los 30 comandos disponibles
+1. **Funcionalidad Completa**: Todos los 28 comandos disponibles
 2. **Manejo de Errores**: Validación robusta de parámetros y casos límite
 3. **Integración**: Flujos de trabajo realistas y escenarios combinados
 4. **Calidad**: Verificación de estructuras de datos y consistencia
