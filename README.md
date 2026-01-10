@@ -258,6 +258,36 @@ EOF
 
 ---
 
+## 📚 Documentación Completa
+
+Consulta nuestras guías completas para sacar el máximo provecho del MCP SonarQube Manager:
+
+### Guías Principales
+
+| Documento | Contenido |
+|-----------|----------|
+| **[API Reference](API_REFERENCE.md)** | Documentación completa de los 31 tools con parámetros, ejemplos y valores de retorno |
+| **[Workflows](WORKFLOWS.md)** | 12+ flujos de trabajo comunes: monitoreo, mejora de calidad, gestión de issues, seguridad |
+| **[Testing Guide](TESTING.md)** | Cómo ejecutar y escribir tests, estrategias de testing, cobertura de código |
+| **[Troubleshooting](TROUBLESHOOTING.md)** | Soluciones a problemas comunes: conexión, autenticación, proyectos, integración |
+
+### Casos de Uso
+
+- **Monitoreo Diario**: [Daily Project Quality Summary](WORKFLOWS.md#workflow-get-daily-project-quality-summary)
+- **Mejora de Código**: [Fix Critical Issues First](WORKFLOWS.md#workflow-fix-critical-issues-first)
+- **Seguridad**: [Security Vulnerability Assessment](WORKFLOWS.md#workflow-security-vulnerability-assessment)
+- **Integración CI/CD**: [CI/CD Integration](WORKFLOWS.md#workflow-cicd-integration)
+- **Reportes Automáticos**: [Daily Quality Report](WORKFLOWS.md#workflow-daily-quality-report)
+
+### Primeros Pasos
+
+1. **Instalación**: Sigue los pasos de [Instalación](#instalación) arriba
+2. **Primer análisis**: Consulta [Workflows: Daily Summary](WORKFLOWS.md#workflow-get-daily-project-quality-summary)
+3. **Duda sobre un tool**: Busca en [API Reference](API_REFERENCE.md)
+4. **Problema**: Mira [Troubleshooting](TROUBLESHOOTING.md)
+
+---
+
 ## 🤝 Contribución
 
 Las contribuciones son bienvenidas. Por favor:
