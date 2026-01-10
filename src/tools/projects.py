@@ -1,6 +1,7 @@
 from fastmcp import FastMCP
 
-from cache import PROJECTS_CACHE, get_project_key_by_name, load_projects_cache
+from cache import get_project_key_by_name, load_projects_cache
+import cache
 from config import sonar
 
 
@@ -11,8 +12,8 @@ def register_project_tools(mcp: FastMCP):
     def list_sonarqube_projects() -> dict:
         """Lista todos los proyectos de SonarQube"""
         return {
-            "projects": PROJECTS_CACHE,
-            "total": len(PROJECTS_CACHE)
+            "projects": cache.PROJECTS_CACHE,
+            "total": len(cache.PROJECTS_CACHE)
         }
 
     @mcp.tool()
@@ -20,7 +21,7 @@ def register_project_tools(mcp: FastMCP):
         """Actualiza el caché de proyectos"""
         try:
             load_projects_cache()
-            return f"✅ Caché de proyectos actualizada. Total: {len(PROJECTS_CACHE)}"
+            return f"✅ Caché de proyectos actualizada. Total: {len(cache.PROJECTS_CACHE)}"
         except Exception as e:
             return f"❌ Error actualizando caché: {e}"
     
@@ -526,7 +527,7 @@ def register_project_tools(mcp: FastMCP):
         search_lower = search_term.lower()
         matched_projects = []
         
-        for project in PROJECTS_CACHE:
+        for project in cache.PROJECTS_CACHE:
             if (search_lower in project['name'].lower() or 
                 search_lower in project['key'].lower()):
                 matched_projects.append(project)
