@@ -195,7 +195,7 @@ def register_project_tools(mcp: FastMCP):
             
             # Obtener análisis adicional
             try:
-                analyses = sonar.project_analyses.search_project_analyses(project=project_key)
+                analyses = sonar.project_analyses.search_project_analyses_and_events(project=project_key)
                 last_analysis = None
                 if isinstance(analyses, dict) and 'analyses' in analyses and analyses['analyses']:
                     last_analysis = analyses['analyses'][0].get('date', 'N/A')
@@ -236,7 +236,7 @@ def register_project_tools(mcp: FastMCP):
             }
         
         try:
-            analyses = sonar.project_analyses.search_project_analyses(
+            analyses = sonar.project_analyses.search_project_analyses_and_events(
                 project=project_key,
                 ps=page_size
             )
