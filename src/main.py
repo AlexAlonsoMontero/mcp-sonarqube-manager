@@ -17,12 +17,18 @@ register_system_tools(mcp)
 register_rule_tools(mcp)
 register_branch_tools(mcp)
 
+# Cargar el caché de proyectos al inicializar el MCP
+# Esto debe estar FUERA de if __name__ para que funcione con fastmcp dev/inspector
+try:
+    version = sonar.server.get_server_version()
+    print(f"🚀 Servidor MCP SonarQube iniciado. Versión: {version}")
+except Exception as e:
+    print(f"⚠️ No se pudo verificar la conexión al servidor SonarQube: {e}")
+
+try:
+    load_projects_cache()
+except Exception as e:
+    print(f"⚠️ Error cargando caché de proyectos: {e}")
+
 if __name__ == "__main__":
-    try:
-        version = sonar.server.get_server_version()
-        print(f"🚀 Servidor MCP SonarQube iniciado. Versión: {version}")
-        load_projects_cache()
-    except Exception as e:
-        print(f"⚠️ Servidor iniciado, pero no se pudo verificar la conexión: {e}")
-    
     mcp.run()
