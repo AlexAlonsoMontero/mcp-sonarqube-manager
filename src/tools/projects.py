@@ -5,8 +5,8 @@ import cache
 from config import sonar
 
 
-def register_project_tools(mcp: FastMCP):
-    """Registra las herramientas relacionadas con proyectos"""
+def _register_project_listing_tools(mcp: FastMCP):
+    """Registra herramientas de listado y búsqueda de proyectos"""
     
     @mcp.tool()
     def list_sonarqube_projects() -> dict:
@@ -24,6 +24,38 @@ def register_project_tools(mcp: FastMCP):
             return f"✅ Caché de proyectos actualizada. Total: {len(cache.PROJECTS_CACHE)}"
         except Exception as e:
             return f"❌ Error actualizando caché: {e}"
+    
+    @mcp.tool()
+    def search_projects_by_name(search_term: str) -> dict:
+        """
+        Busca proyectos por nombre o key.
+        
+        Filtra los proyectos del caché que coincidan con el término de búsqueda.
+        """
+        if not search_term:
+            return {
+                "success": False,
+                "error": "Debe proporcionar un término de búsqueda"
+            }
+        
+        search_lower = search_term.lower()
+        matched_projects = []
+        
+        for project in cache.PROJECTS_CACHE:
+            if (search_lower in project['name'].lower() or 
+                search_lower in project['key'].lower()):
+                matched_projects.append(project)
+        
+        return {
+            "success": True,
+            "search_term": search_term,
+            "projects": matched_projects,
+            "total": len(matched_projects)
+        }
+
+
+def _register_project_metrics_tools(mcp: FastMCP):
+    """Registra herramientas de métricas de proyectos"""
     
     @mcp.tool()
     def get_project_quality_metrics(project_name: str) -> dict:
@@ -158,6 +190,118 @@ def register_project_tools(mcp: FastMCP):
             }
     
     @mcp.tool()
+    def get_project_duplication_metrics(project_name: str) -> dict:
+        """
+        Obtiene métricas de duplicación de código de un proyecto.
+        
+        Muestra porcentaje de código duplicado, líneas y bloques duplicados.
+        """
+        project_key = get_project_key_by_name(project_name)
+        
+        if not project_key:
+            return {
+                "success": False,
+                "error": f"Proyecto '{project_name}' no encontrado en el caché"
+            }
+        
+        try:
+            metrics_keys = [
+                "duplicated_lines_density",
+                "duplicated_lines",
+                "duplicated_blocks",
+                "duplicated_files"
+            ]
+            
+            measures = sonar.measures.get_component_with_specified_measures(
+                component=project_key,
+                metricKeys=",".join(metrics_keys)
+            )
+            
+            if not measures or 'component' not in measures:
+                return {
+                    "success": False,
+                    "error": "No se pudieron obtener las métricas de duplicación"
+                }
+            
+            metrics_dict = {}
+            for measure in measures['component'].get('measures', []):
+                metric_key = measure['metric']
+                value = measure.get('value', 'N/A')
+                metrics_dict[metric_key] = value
+            
+            return {
+                "success": True,
+                "project": project_name,
+                "duplication": {
+                    "duplicated_lines_density": metrics_dict.get('duplicated_lines_density', 'N/A') + '%' if metrics_dict.get('duplicated_lines_density') != 'N/A' else 'N/A',
+                    "duplicated_lines": metrics_dict.get('duplicated_lines', 'N/A'),
+                    "duplicated_blocks": metrics_dict.get('duplicated_blocks', 'N/A'),
+                    "duplicated_files": metrics_dict.get('duplicated_files', 'N/A')
+                }
+            }
+        except Exception as e:
+            return {
+                "success": False,
+                "error": f"Error al obtener duplicación: {str(e)}"
+            }
+    
+    @mcp.tool()
+    def get_project_complexity_metrics(project_name: str) -> dict:
+        """
+        Obtiene métricas de complejidad de un proyecto.
+        
+        Incluye complejidad ciclomática y cognitiva.
+        """
+        project_key = get_project_key_by_name(project_name)
+        
+        if not project_key:
+            return {
+                "success": False,
+                "error": f"Proyecto '{project_name}' no encontrado en el caché"
+            }
+        
+        try:
+            metrics_keys = [
+                "complexity",
+                "cognitive_complexity"
+            ]
+            
+            measures = sonar.measures.get_component_with_specified_measures(
+                component=project_key,
+                metricKeys=",".join(metrics_keys)
+            )
+            
+            if not measures or 'component' not in measures:
+                return {
+                    "success": False,
+                    "error": "No se pudieron obtener las métricas de complejidad"
+                }
+            
+            metrics_dict = {}
+            for measure in measures['component'].get('measures', []):
+                metric_key = measure['metric']
+                value = measure.get('value', 'N/A')
+                metrics_dict[metric_key] = value
+            
+            return {
+                "success": True,
+                "project": project_name,
+                "complexity": {
+                    "cyclomatic_complexity": metrics_dict.get('complexity', 'N/A'),
+                    "cognitive_complexity": metrics_dict.get('cognitive_complexity', 'N/A')
+                }
+            }
+        except Exception as e:
+            return {
+                "success": False,
+                "error": f"Error al obtener complejidad: {str(e)}"
+            }
+
+
+def _register_project_analysis_tools(mcp: FastMCP):
+    """Registra herramientas de análisis de proyectos"""
+    
+    @mcp.tool()
     def get_project_details(project_name: str) -> dict:
         """
         Obtiene detalles completos de un proyecto.
@@ -199,7 +343,7 @@ def register_project_tools(mcp: FastMCP):
                 last_analysis = None
                 if isinstance(analyses, dict) and 'analyses' in analyses and analyses['analyses']:
                     last_analysis = analyses['analyses'][0].get('date', 'N/A')
-            except:
+            except (ValueError, KeyError):
                 last_analysis = 'N/A'
             
             return {
@@ -266,62 +410,6 @@ def register_project_tools(mcp: FastMCP):
             return {
                 "success": False,
                 "error": f"Error al obtener historial: {str(e)}"
-            }
-    
-    @mcp.tool()
-    def get_project_duplication_metrics(project_name: str) -> dict:
-        """
-        Obtiene métricas de duplicación de código de un proyecto.
-        
-        Muestra porcentaje de código duplicado, líneas y bloques duplicados.
-        """
-        project_key = get_project_key_by_name(project_name)
-        
-        if not project_key:
-            return {
-                "success": False,
-                "error": f"Proyecto '{project_name}' no encontrado en el caché"
-            }
-        
-        try:
-            metrics_keys = [
-                "duplicated_lines_density",
-                "duplicated_lines",
-                "duplicated_blocks",
-                "duplicated_files"
-            ]
-            
-            measures = sonar.measures.get_component_with_specified_measures(
-                component=project_key,
-                metricKeys=",".join(metrics_keys)
-            )
-            
-            if not measures or 'component' not in measures:
-                return {
-                    "success": False,
-                    "error": "No se pudieron obtener las métricas de duplicación"
-                }
-            
-            metrics_dict = {}
-            for measure in measures['component'].get('measures', []):
-                metric_key = measure['metric']
-                value = measure.get('value', 'N/A')
-                metrics_dict[metric_key] = value
-            
-            return {
-                "success": True,
-                "project": project_name,
-                "duplication": {
-                    "duplicated_lines_density": metrics_dict.get('duplicated_lines_density', 'N/A') + '%' if metrics_dict.get('duplicated_lines_density') != 'N/A' else 'N/A',
-                    "duplicated_lines": metrics_dict.get('duplicated_lines', 'N/A'),
-                    "duplicated_blocks": metrics_dict.get('duplicated_blocks', 'N/A'),
-                    "duplicated_files": metrics_dict.get('duplicated_files', 'N/A')
-                }
-            }
-        except Exception as e:
-            return {
-                "success": False,
-                "error": f"Error al obtener duplicación: {str(e)}"
             }
     
     @mcp.tool()
@@ -392,7 +480,7 @@ def register_project_tools(mcp: FastMCP):
                         for measure in previous_measures['component'].get('measures', []):
                             metric_key = measure['metric']
                             previous_metrics[metric_key] = measure.get('value', 'N/A')
-                except:
+                except (ValueError, KeyError):
                     # Si no se puede obtener del análisis específico, usamos None
                     pass
             
@@ -465,86 +553,6 @@ def register_project_tools(mcp: FastMCP):
             }
     
     @mcp.tool()
-    def search_projects_by_name(search_term: str) -> dict:
-        """
-        Busca proyectos por nombre o key.
-        
-        Filtra los proyectos del caché que coincidan con el término de búsqueda.
-        """
-        if not search_term:
-            return {
-                "success": False,
-                "error": "Debe proporcionar un término de búsqueda"
-            }
-        
-        search_lower = search_term.lower()
-        matched_projects = []
-        
-        for project in cache.PROJECTS_CACHE:
-            if (search_lower in project['name'].lower() or 
-                search_lower in project['key'].lower()):
-                matched_projects.append(project)
-        
-        return {
-            "success": True,
-            "search_term": search_term,
-            "projects": matched_projects,
-            "total": len(matched_projects)
-        }
-    
-    @mcp.tool()
-    def get_project_complexity_metrics(project_name: str) -> dict:
-        """
-        Obtiene métricas de complejidad de un proyecto.
-        
-        Incluye complejidad ciclomática y cognitiva.
-        """
-        project_key = get_project_key_by_name(project_name)
-        
-        if not project_key:
-            return {
-                "success": False,
-                "error": f"Proyecto '{project_name}' no encontrado en el caché"
-            }
-        
-        try:
-            metrics_keys = [
-                "complexity",
-                "cognitive_complexity"
-            ]
-            
-            measures = sonar.measures.get_component_with_specified_measures(
-                component=project_key,
-                metricKeys=",".join(metrics_keys)
-            )
-            
-            if not measures or 'component' not in measures:
-                return {
-                    "success": False,
-                    "error": "No se pudieron obtener las métricas de complejidad"
-                }
-            
-            metrics_dict = {}
-            for measure in measures['component'].get('measures', []):
-                metric_key = measure['metric']
-                value = measure.get('value', 'N/A')
-                metrics_dict[metric_key] = value
-            
-            return {
-                "success": True,
-                "project": project_name,
-                "complexity": {
-                    "cyclomatic_complexity": metrics_dict.get('complexity', 'N/A'),
-                    "cognitive_complexity": metrics_dict.get('cognitive_complexity', 'N/A')
-                }
-            }
-        except Exception as e:
-            return {
-                "success": False,
-                "error": f"Error al obtener complejidad: {str(e)}"
-            }
-    
-    @mcp.tool()
     def get_project_summary_report(project_name: str) -> dict:
         """
         Genera un reporte completo del proyecto.
@@ -571,7 +579,7 @@ def register_project_tools(mcp: FastMCP):
                 "status": qg.get("quality_gate_status", "N/A"),
                 "passed": qg.get("passed", False)
             }
-        except:
+        except (ValueError, KeyError):
             report["quality_gate"] = {"status": "N/A", "passed": False}
         
         # Obtener métricas principales
@@ -579,13 +587,13 @@ def register_project_tools(mcp: FastMCP):
             metrics = get_project_quality_metrics(project_name)
             if metrics.get("success"):
                 report["metrics"] = metrics.get("metrics", {})
-        except:
+        except (ValueError, KeyError):
             report["metrics"] = {}
         
         # Obtener estadísticas de issues (reutilizando de issues.py si está disponible)
         try:
             # Como no podemos acceder directamente, hacemos la consulta aquí
-            issues = sonar.issues.search_issues(projectKeys=project_key)
+            issues = sonar.issues.search_issues(component=project_key)
             if isinstance(issues, dict) and 'issues' in issues:
                 issues_list = issues['issues']
                 report["issues_summary"] = {
@@ -598,7 +606,7 @@ def register_project_tools(mcp: FastMCP):
                     issue_type = issue.get('type', 'UNKNOWN')
                     report["issues_summary"]["by_severity"][severity] = report["issues_summary"]["by_severity"].get(severity, 0) + 1
                     report["issues_summary"]["by_type"][issue_type] = report["issues_summary"]["by_type"].get(issue_type, 0) + 1
-        except:
+        except (ValueError, KeyError):
             report["issues_summary"] = {}
         
         return report
@@ -734,3 +742,10 @@ def register_project_tools(mcp: FastMCP):
                 "success": False,
                 "error": f"Error al obtener security hotspots: {str(e)}"
             }
+
+
+def register_project_tools(mcp: FastMCP):
+    """Registra las herramientas relacionadas con proyectos"""
+    _register_project_listing_tools(mcp)
+    _register_project_metrics_tools(mcp)
+    _register_project_analysis_tools(mcp)
