@@ -4,8 +4,8 @@ from cache import get_project_key_by_name
 from config import sonar
 
 
-def register_issue_tools(mcp: FastMCP):
-    """Registra las herramientas relacionadas con issues"""
+def _register_issue_listing_tools(mcp: FastMCP):
+    """Registra herramientas de listado y búsqueda de issues"""
     
     @mcp.tool()
     def list_sonarqube_issues_by_severity(
@@ -77,60 +77,6 @@ def register_issue_tools(mcp: FastMCP):
             }
     
     @mcp.tool()
-    def get_sonarqube_issue_details(issue_key: str) -> dict:
-        """
-        Obtiene los detalles completos de un issue específico.
-        
-        Proporciona información detallada incluyendo la regla violada,
-        ubicación exacta del código, y esfuerzo estimado para corregir.
-        """
-        try:
-            # La API de python-sonarqube-api no tiene un método directo para un issue
-            # Usamos search_issues con el key específico
-            issues = sonar.issues.search_issues(issues=[issue_key])
-            
-            if isinstance(issues, dict) and 'issues' in issues:
-                issues_list = issues['issues']
-                
-                if not issues_list:
-                    return {
-                        "success": False,
-                        "error": f"Issue '{issue_key}' no encontrado"
-                    }
-                
-                issue = issues_list[0]
-                
-                return {
-                    "success": True,
-                    "issue": {
-                        "key": issue['key'],
-                        "rule": issue.get('rule', 'N/A'),
-                        "severity": issue['severity'],
-                        "status": issue['status'],
-                        "type": issue.get('type', 'N/A'),
-                        "message": issue['message'],
-                        "component": issue['component'],
-                        "project": issue.get('project', 'N/A'),
-                        "line": issue.get('line', 'N/A'),
-                        "effort": issue.get('effort', 'N/A'),
-                        "debt": issue.get('debt', 'N/A'),
-                        "author": issue.get('author', 'N/A'),
-                        "creationDate": issue.get('creationDate', 'N/A'),
-                        "updateDate": issue.get('updateDate', 'N/A')
-                    }
-                }
-            
-            return {
-                "success": False,
-                "error": "Respuesta inesperada de la API"
-            }
-        except Exception as e:
-            return {
-                "success": False,
-                "error": f"Error al obtener detalles: {str(e)}"
-            }
-    
-    @mcp.tool()
     def list_sonarqube_issues_by_type(
         project_name: str,
         issue_type: str = "BUG"
@@ -198,44 +144,126 @@ def register_issue_tools(mcp: FastMCP):
             }
     
     @mcp.tool()
-    def change_sonarqube_issue_status(
-        issue_key: str,
-        transition: str
-    ) -> dict:
+    def search_issues_by_file(project_name: str, file_path: str) -> dict:
         """
-        Cambia el estado de un issue.
+        Busca todos los issues de un archivo específico.
         
-        Transiciones disponibles: confirm, unconfirm, resolve, reopen, falsepositive, wontfix
+        Útil para enfocarse en problemas de un archivo concreto.
         """
-        valid_transitions = [
-            "confirm", "unconfirm", "resolve", "reopen", 
-            "falsepositive", "wontfix"
-        ]
-        transition_lower = transition.lower()
+        project_key = get_project_key_by_name(project_name)
         
-        if transition_lower not in valid_transitions:
+        if not project_key:
             return {
                 "success": False,
-                "error": f"Transición inválida. Use: {', '.join(valid_transitions)}"
+                "error": f"Proyecto '{project_name}' no encontrado en el caché",
+                "issues": [],
+                "total": 0
+            }
+        
+        if not file_path or not file_path.strip():
+            return {
+                "success": False,
+                "error": "La ruta del archivo no puede estar vacía",
+                "issues": [],
+                "total": 0
             }
         
         try:
-            # Ejecutar la transición
-            result = sonar.issues.issue_do_transition(
-                issue=issue_key,
-                transition=transition_lower
+            # Construir el componente completo (project_key:file_path)
+            component = f"{project_key}:{file_path}"
+            
+            issues = sonar.issues.search_issues(
+                componentKeys=component
             )
             
+            if isinstance(issues, dict) and 'issues' in issues:
+                issues_list = issues['issues']
+            else:
+                issues_list = []
+
+            output = []
+            for issue in issues_list:
+                output.append({
+                    "key": issue['key'],
+                    "message": issue['message'],
+                    "severity": issue['severity'],
+                    "status": issue['status'],
+                    "type": issue.get('type', 'N/A'),
+                    "line": issue.get('line', 'N/A'),
+                    "rule": issue.get('rule', 'N/A')
+                })
+
             return {
                 "success": True,
-                "message": f"Issue '{issue_key}' actualizado con transición '{transition_lower}'",
-                "issue_key": issue_key,
-                "transition": transition_lower
+                "project": project_name,
+                "file": file_path,
+                "issues": output,
+                "total": len(output)
             }
         except Exception as e:
             return {
                 "success": False,
-                "error": f"Error al cambiar estado: {str(e)}"
+                "error": f"Error al buscar issues: {str(e)}",
+                "issues": [],
+                "total": 0
+            }
+
+
+def _register_issue_management_tools(mcp: FastMCP):
+    """Registra herramientas de gestión de issues"""
+    
+    @mcp.tool()
+    def get_sonarqube_issue_details(issue_key: str) -> dict:
+        """
+        Obtiene los detalles completos de un issue específico.
+        
+        Proporciona información detallada incluyendo la regla violada,
+        ubicación exacta del código, y esfuerzo estimado para corregir.
+        """
+        try:
+            # La API de python-sonarqube-api no tiene un método directo para un issue
+            # Usamos search_issues con el key específico
+            issues = sonar.issues.search_issues(issues=[issue_key])
+            
+            if isinstance(issues, dict) and 'issues' in issues:
+                issues_list = issues['issues']
+                
+                if not issues_list:
+                    return {
+                        "success": False,
+                        "error": f"Issue '{issue_key}' no encontrado"
+                    }
+                
+                issue = issues_list[0]
+                
+                return {
+                    "success": True,
+                    "issue": {
+                        "key": issue['key'],
+                        "rule": issue.get('rule', 'N/A'),
+                        "severity": issue['severity'],
+                        "status": issue['status'],
+                        "type": issue.get('type', 'N/A'),
+                        "message": issue['message'],
+                        "component": issue['component'],
+                        "project": issue.get('project', 'N/A'),
+                        "line": issue.get('line', 'N/A'),
+                        "effort": issue.get('effort', 'N/A'),
+                        "debt": issue.get('debt', 'N/A'),
+                        "author": issue.get('author', 'N/A'),
+                        "creationDate": issue.get('creationDate', 'N/A'),
+                        "updateDate": issue.get('updateDate', 'N/A')
+                    }
+                }
+            
+            return {
+                "success": False,
+                "error": "Respuesta inesperada de la API"
+            }
+        except Exception as e:
+            return {
+                "success": False,
+                "error": f"Error al obtener detalles: {str(e)}"
             }
     
     @mcp.tool()
@@ -373,68 +401,44 @@ def register_issue_tools(mcp: FastMCP):
             }
     
     @mcp.tool()
-    def search_issues_by_file(project_name: str, file_path: str) -> dict:
+    def change_sonarqube_issue_status(
+        issue_key: str,
+        transition: str
+    ) -> dict:
         """
-        Busca todos los issues de un archivo específico.
+        Cambia el estado de un issue.
         
-        Útil para enfocarse en problemas de un archivo concreto.
+        Transiciones disponibles: confirm, unconfirm, resolve, reopen, falsepositive, wontfix
         """
-        project_key = get_project_key_by_name(project_name)
+        valid_transitions = [
+            "confirm", "unconfirm", "resolve", "reopen", 
+            "falsepositive", "wontfix"
+        ]
+        transition_lower = transition.lower()
         
-        if not project_key:
+        if transition_lower not in valid_transitions:
             return {
                 "success": False,
-                "error": f"Proyecto '{project_name}' no encontrado en el caché",
-                "issues": [],
-                "total": 0
-            }
-        
-        if not file_path or not file_path.strip():
-            return {
-                "success": False,
-                "error": "La ruta del archivo no puede estar vacía",
-                "issues": [],
-                "total": 0
+                "error": f"Transición inválida. Use: {', '.join(valid_transitions)}"
             }
         
         try:
-            # Construir el componente completo (project_key:file_path)
-            component = f"{project_key}:{file_path}"
-            
-            issues = sonar.issues.search_issues(
-                componentKeys=component
+            # Ejecutar la transición
+            sonar.issues.issue_do_transition(
+                issue=issue_key,
+                transition=transition_lower
             )
             
-            if isinstance(issues, dict) and 'issues' in issues:
-                issues_list = issues['issues']
-            else:
-                issues_list = []
-
-            output = []
-            for issue in issues_list:
-                output.append({
-                    "key": issue['key'],
-                    "message": issue['message'],
-                    "severity": issue['severity'],
-                    "status": issue['status'],
-                    "type": issue.get('type', 'N/A'),
-                    "line": issue.get('line', 'N/A'),
-                    "rule": issue.get('rule', 'N/A')
-                })
-
             return {
                 "success": True,
-                "project": project_name,
-                "file": file_path,
-                "issues": output,
-                "total": len(output)
+                "message": f"Issue '{issue_key}' actualizado con transición '{transition_lower}'",
+                "issue_key": issue_key,
+                "transition": transition_lower
             }
         except Exception as e:
             return {
                 "success": False,
-                "error": f"Error al buscar issues: {str(e)}",
-                "issues": [],
-                "total": 0
+                "error": f"Error al cambiar estado: {str(e)}"
             }
     
     @mcp.tool()
@@ -471,7 +475,7 @@ def register_issue_tools(mcp: FastMCP):
                             issue=issue_key,
                             text=comment
                         )
-                    except:
+                    except (ValueError, KeyError):
                         pass  # No fallar si el comentario no se pudo añadir
                 
                 results["resolved"].append(issue_key)
@@ -488,3 +492,9 @@ def register_issue_tools(mcp: FastMCP):
             results["success"] = False
         
         return results
+
+
+def register_issue_tools(mcp: FastMCP):
+    """Registra las herramientas relacionadas con issues"""
+    _register_issue_listing_tools(mcp)
+    _register_issue_management_tools(mcp)
