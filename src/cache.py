@@ -23,6 +23,8 @@ def load_projects_cache():
 
 def get_project_key_by_name(name: str) -> str | None:
     """Busca una key por nombre en el caché"""
+    if not name:
+        return None
     for p in PROJECTS_CACHE:
         if p['name'].lower() == name.lower():
             return p['key']
