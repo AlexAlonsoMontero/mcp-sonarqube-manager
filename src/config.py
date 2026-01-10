@@ -54,12 +54,31 @@ class HotspotsAPI:
         return self.session.get(url, params=params).json()
 
 
+class PluginsAPI:
+    """API para acceder a plugins de SonarQube"""
+    
+    def __init__(self, client):
+        self.client = client
+        self.base_url = client.base_url
+        self.session = client.session
+    
+    def get_plugins_installed(self):
+        """
+        Obtiene la lista de plugins instalados en SonarQube.
+        
+        :return: Diccionario con información de los plugins
+        """
+        url = f"{self.base_url}/api/plugins/installed"
+        return self.session.get(url).json()
+
+
 class ExtendedSonarQubeClient(SonarQubeClient):
-    """Extensión del cliente SonarQube con soporte para Hotspots y operaciones de escritura en issues"""
+    """Extensión del cliente SonarQube con soporte para Hotspots, Plugins y operaciones de escritura en issues"""
     
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.hotspots = HotspotsAPI(self)
+        self.plugins = PluginsAPI(self)
     
     def add_comment_to_issue(self, issue, text):
         """

@@ -59,16 +59,24 @@ def register_system_tools(mcp: FastMCP):
         Muestra qué analizadores de lenguajes están disponibles.
         """
         try:
-            plugins = sonar.plugins.get_plugins_installed()
+            # Usar el método extendido del cliente SonarQube
+            result = sonar.plugins.get_plugins_installed()
             
-            if not plugins or 'plugins' not in plugins:
+            # Verificar si hay error en la respuesta
+            if isinstance(result, dict) and 'errors' in result:
+                return {
+                    "success": False,
+                    "error": f"Error del servidor: {result['errors']}"
+                }
+            
+            if not result or 'plugins' not in result:
                 return {
                     "success": False,
                     "error": "No se pudieron obtener los plugins"
                 }
             
             plugins_list = []
-            for plugin in plugins['plugins']:
+            for plugin in result['plugins']:
                 plugins_list.append({
                     "key": plugin.get('key', 'N/A'),
                     "name": plugin.get('name', 'N/A'),
