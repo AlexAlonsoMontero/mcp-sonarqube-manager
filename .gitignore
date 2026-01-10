@@ -52,3 +52,9 @@ htmlcov/
 # Logs
 *.log
 logs/
+
+# SonarQube scanner work
+.scannerwork/
+
+# SonarQube project file
+sonar-project.properties
