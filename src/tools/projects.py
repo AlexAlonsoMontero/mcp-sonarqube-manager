@@ -325,53 +325,6 @@ def register_project_tools(mcp: FastMCP):
             }
     
     @mcp.tool()
-    def get_project_security_hotspots(project_name: str) -> dict:
-        """
-        Obtiene los hotspots de seguridad de un proyecto.
-        
-        Lista puntos críticos de seguridad que requieren revisión manual.
-        """
-        project_key = get_project_key_by_name(project_name)
-        
-        if not project_key:
-            return {
-                "success": False,
-                "error": f"Proyecto '{project_name}' no encontrado en el caché"
-            }
-        
-        try:
-            hotspots = sonar.hotspots.search_hotspots(projectKey=project_key)
-            
-            if isinstance(hotspots, dict) and 'hotspots' in hotspots:
-                hotspots_list = hotspots['hotspots']
-            else:
-                hotspots_list = []
-            
-            output = []
-            for hotspot in hotspots_list:
-                output.append({
-                    "key": hotspot.get('key', 'N/A'),
-                    "component": hotspot.get('component', 'N/A'),
-                    "message": hotspot.get('message', 'N/A'),
-                    "status": hotspot.get('status', 'N/A'),
-                    "vulnerabilityProbability": hotspot.get('vulnerabilityProbability', 'N/A'),
-                    "securityCategory": hotspot.get('securityCategory', 'N/A'),
-                    "line": hotspot.get('line', 'N/A')
-                })
-            
-            return {
-                "success": True,
-                "project": project_name,
-                "hotspots": output,
-                "total": len(output)
-            }
-        except Exception as e:
-            return {
-                "success": False,
-                "error": f"Error al obtener hotspots: {str(e)}"
-            }
-    
-    @mcp.tool()
     def compare_project_metrics_with_previous(project_name: str) -> dict:
         """
         Compara las métricas actuales con análisis anteriores.
