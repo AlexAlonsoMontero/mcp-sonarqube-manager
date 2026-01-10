@@ -109,6 +109,23 @@ class ExtendedSonarQubeClient(SonarQubeClient):
         
         response = self.session.post(url, data=data)
         return response.json()
+    
+    def assign_issue(self, issue, assignee):
+        """
+        Asigna un issue a un usuario.
+        
+        :param issue: Clave del issue
+        :param assignee: Login del usuario a asignar (o vacío para desasignar)
+        :return: Respuesta del servidor
+        """
+        url = f"{self.base_url}/api/issues/assign"
+        data = {
+            'issue': issue,
+            'assignee': assignee
+        }
+        
+        response = self.session.post(url, data=data)
+        return response.json()
 
 
 sonar = ExtendedSonarQubeClient(

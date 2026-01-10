@@ -347,10 +347,18 @@ def register_issue_tools(mcp: FastMCP):
             }
         
         try:
-            result = sonar.issues.issue_assign(
+            # Usar el método extendido del cliente SonarQube
+            result = sonar.assign_issue(
                 issue=issue_key,
                 assignee=assignee
             )
+            
+            # Verificar si hubo un error en la respuesta
+            if isinstance(result, dict) and 'errors' in result:
+                return {
+                    "success": False,
+                    "error": f"Error del servidor: {result['errors']}"
+                }
             
             return {
                 "success": True,
