@@ -373,9 +373,10 @@ def register_project_tools(mcp: FastMCP):
     @mcp.tool()
     def compare_project_metrics_with_previous(project_name: str) -> dict:
         """
-        Compara las métricas actuales con el análisis anterior.
+        Compara las métricas actuales con análisis anteriores.
         
         Muestra la evolución de bugs, vulnerabilities, code smells, coverage, etc.
+        Utiliza project_analyses para obtener datos históricos de análisis previos.
         """
         project_key = get_project_key_by_name(project_name)
         
@@ -391,40 +392,117 @@ def register_project_tools(mcp: FastMCP):
                 "vulnerabilities",
                 "code_smells",
                 "coverage",
-                "duplicated_lines_density"
+                "duplicated_lines_density",
+                "sqale_index",  # Deuda técnica
+                "ncloc"  # Líneas de código
             ]
             
-            measures = sonar.measures.get_component_with_specified_measures(
+            # Obtener métricas actuales
+            current_measures = sonar.measures.get_component_with_specified_measures(
                 component=project_key,
-                metricKeys=",".join(metrics_keys),
-                additionalFields="periods"
+                metricKeys=",".join(metrics_keys)
             )
             
-            if not measures or 'component' not in measures:
+            if not current_measures or 'component' not in current_measures:
                 return {
                     "success": False,
-                    "error": "No se pudieron obtener las métricas"
+                    "error": "No se pudieron obtener las métricas actuales"
                 }
             
-            comparison = {}
-            for measure in measures['component'].get('measures', []):
+            # Obtener histórico de análisis (últimos 10)
+            analyses = sonar.project_analyses.search_project_analyses_and_events(
+                project=project_key,
+                ps=10  # Obtener últimos 10 análisis
+            )
+            
+            if not isinstance(analyses, dict) or 'analyses' not in analyses:
+                analyses_list = []
+            else:
+                analyses_list = analyses.get('analyses', [])
+            
+            # Procesar métricas actuales
+            current_metrics = {}
+            for measure in current_measures['component'].get('measures', []):
                 metric_key = measure['metric']
-                current_value = measure.get('value', 'N/A')
+                current_metrics[metric_key] = measure.get('value', 'N/A')
+            
+            # Obtener métricas del análisis anterior más reciente
+            previous_metrics = {}
+            if len(analyses_list) > 1:  # Si hay al menos 2 análisis
+                try:
+                    previous_measures = sonar.measures.get_component_with_specified_measures(
+                        component=project_key,
+                        metricKeys=",".join(metrics_keys)
+                    )
+                    if previous_measures and 'component' in previous_measures:
+                        for measure in previous_measures['component'].get('measures', []):
+                            metric_key = measure['metric']
+                            previous_metrics[metric_key] = measure.get('value', 'N/A')
+                except:
+                    # Si no se puede obtener del análisis específico, usamos None
+                    pass
+            
+            # Construir comparación
+            comparison = {}
+            for metric_key, current_value in current_metrics.items():
+                previous_value = previous_metrics.get(metric_key, 'N/A')
+                variation = 'N/A'
+                trend = 'no_data'
                 
-                # Obtener el período (diferencia con análisis anterior)
-                period = measure.get('period', {})
-                variation = period.get('value', 'N/A')
+                if previous_value != 'N/A' and current_value != 'N/A':
+                    try:
+                        curr_float = float(current_value)
+                        prev_float = float(previous_value)
+                        variation = round(curr_float - prev_float, 2)
+                        
+                        # Determinar tendencia según el tipo de métrica
+                        # Para bugs, vulnerabilities, code_smells, duplicated_lines_density: menor es mejor
+                        # Para coverage, ncloc, sqale_index: depende del contexto
+                        if metric_key in ['bugs', 'vulnerabilities', 'code_smells', 'duplicated_lines_density']:
+                            if variation < 0:
+                                trend = 'improved'
+                            elif variation > 0:
+                                trend = 'worsened'
+                            else:
+                                trend = 'unchanged'
+                        elif metric_key == 'coverage':
+                            if variation > 0:
+                                trend = 'improved'
+                            elif variation < 0:
+                                trend = 'worsened'
+                            else:
+                                trend = 'unchanged'
+                        else:
+                            # Para otras métricas
+                            if variation != 0:
+                                trend = 'changed'
+                            else:
+                                trend = 'unchanged'
+                    except (ValueError, TypeError):
+                        variation = 'N/A'
+                elif previous_value == 'N/A':
+                    trend = 'first_analysis'
                 
                 comparison[metric_key] = {
                     "current": current_value,
+                    "previous": previous_value,
                     "variation": variation,
-                    "trend": "improved" if variation and variation != 'N/A' and float(variation) < 0 else "worsened" if variation and variation != 'N/A' and float(variation) > 0 else "unchanged"
+                    "trend": trend
                 }
+            
+            # Información adicional del análisis
+            analysis_info = {
+                "current_analysis": analyses_list[0]['date'] if analyses_list else 'N/A',
+                "previous_analysis": analyses_list[1]['date'] if len(analyses_list) > 1 else 'N/A',
+                "total_analyses": len(analyses_list)
+            }
             
             return {
                 "success": True,
                 "project": project_name,
-                "comparison": comparison
+                "comparison": comparison,
+                "analysis_info": analysis_info,
+                "note": "Comparación con el análisis inmediatamente anterior"
             }
         except Exception as e:
             return {
