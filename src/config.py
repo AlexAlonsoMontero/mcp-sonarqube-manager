@@ -126,6 +126,21 @@ class ExtendedSonarQubeClient(SonarQubeClient):
         
         response = self.session.post(url, data=data)
         return response.json()
+    
+    def get_rule(self, key):
+        """
+        Obtiene los detalles de una regla específica.
+        
+        :param key: Clave de la regla (ej: java:S1234)
+        :return: Diccionario con detalles de la regla
+        """
+        url = f"{self.base_url}/api/rules/show"
+        params = {
+            'key': key
+        }
+        
+        response = self.session.get(url, params=params)
+        return response.json()
 
 
 sonar = ExtendedSonarQubeClient(

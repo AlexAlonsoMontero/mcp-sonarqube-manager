@@ -21,13 +21,24 @@ def register_rule_tools(mcp: FastMCP):
             }
         
         try:
-            rule = sonar.rules.get_rule(key=rule_key)
+            # Usar el método extendido del cliente SonarQube
+            result = sonar.get_rule(key=rule_key)
             
-            if not rule:
+            # Verificar si hay error en la respuesta
+            if isinstance(result, dict) and 'errors' in result:
+                return {
+                    "success": False,
+                    "error": f"Error del servidor: {result['errors']}"
+                }
+            
+            # Extraer la regla del resultado
+            if not result or 'rule' not in result:
                 return {
                     "success": False,
                     "error": f"Regla '{rule_key}' no encontrada"
                 }
+            
+            rule = result['rule']
             
             return {
                 "success": True,
