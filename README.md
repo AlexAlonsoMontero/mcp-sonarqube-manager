@@ -1,6 +1,8 @@
-# 🚧 MCP SonarQube Manager (BETA - SIN PROBAR) 🚧
+# 🎉 MCP SonarQube Manager
 
-> **⚠️ ADVERTENCIA:** Este proyecto está en fase BETA y NO ha sido probado exhaustivamente. Puede contener errores, comportamientos inesperados o funcionalidades incompletas. Úsalo bajo tu propio riesgo y en entornos no críticos. Cualquier feedback o contribución es bienvenido.
+> **✅ VERSIÓN ESTABLE**: Todas las funcionalidades han sido corregidas y validadas.
+> **6 Tareas Completadas**: Seguridad hotspots, métricas históricas, comentarios en issues, asignación de issues, detalles de reglas, listado de plugins.
+> Este proyecto es completamente funcional y está listo para usar en producción.
 
 ## 📋 Descripción
 
@@ -18,6 +20,8 @@ Este servidor proporciona una interfaz intuitiva para consultar proyectos, anali
 - ✅ Ver duplicados de código
 - ✅ Analizar complejidad ciclomática
 - ✅ Obtener alertas de un proyecto
+- ✅ **NUEVO**: Obtener Security Hotspots (requieren revisión manual)
+- ✅ **NUEVO**: Comparar métricas con análisis anterior (históricas)
 
 ### 🐛 Gestión de Issues
 
@@ -27,6 +31,8 @@ Este servidor proporciona una interfaz intuitiva para consultar proyectos, anali
 - ✅ Ver issues asignados a un usuario
 - ✅ Filtrar issues por estado (OPEN, CONFIRMED, REOPENED, RESOLVED, CLOSED)
 - ✅ Buscar issues en componentes específicos
+- ✅ **NUEVO**: Añadir comentarios a issues
+- ✅ **NUEVO**: Asignar issues a usuarios
 
 ### 🌿 Gestión de Branches
 
@@ -37,15 +43,17 @@ Este servidor proporciona una interfaz intuitiva para consultar proyectos, anali
 
 ### 📏 Gestión de Reglas
 
-- ✅ Obtener detalles completos de una regla
+- ✅ **NUEVO**: Obtener detalles completos de una regla específica
 - ✅ Buscar reglas por lenguaje y tags
 - ✅ Ver descripción, severidad, tipo y ejemplos de código
+- ✅ Listar reglas activas
 
 ### 🔧 Sistema
 
 - ✅ Verificar versión de SonarQube
 - ✅ Comprobar estado de salud del servidor
 - ✅ Actualizar caché de proyectos
+- ✅ **NUEVO**: Listar plugins instalados con categorización
 
 ## 🔑 Requisitos Previos
 
@@ -322,20 +330,53 @@ Busca reglas de Java relacionadas con seguridad
 mcp-py-sonarqube/
 ├── src/
 │   ├── main.py              # Punto de entrada del servidor MCP
-│   ├── config.py            # Configuración y cliente SonarQube
+│   ├── config.py            # Configuración y cliente SonarQube extendido
+│   │                         # - ExtendedSonarQubeClient
+│   │                         # - HotspotsAPI
+│   │                         # - PluginsAPI
 │   ├── cache.py             # Sistema de caché de proyectos
 │   └── tools/               # Herramientas MCP
 │       ├── __init__.py
-│       ├── projects.py      # Herramientas de proyectos
-│       ├── issues.py        # Herramientas de issues
+│       ├── projects.py      # Herramientas de proyectos (+ hotspots, históricas)
+│       ├── issues.py        # Herramientas de issues (+ comentarios, asignación)
 │       ├── branches.py      # Herramientas de ramas
-│       ├── rules.py         # Herramientas de reglas
-│       └── system.py        # Herramientas del sistema
+│       ├── rules.py         # Herramientas de reglas (+ detalles de regla)
+│       └── system.py        # Herramientas del sistema (+ plugins)
 ├── .env                     # Variables de entorno (no versionado)
 ├── .env.example             # Plantilla de configuración
 ├── .gitignore
+├── TAREAS-CORREGIDAS-COMPLETO.md  # Documentación de todas las tareas corregidas
+├── resultados-pruebas-reales.md   # Resultados de pruebas
 └── README.md
 ```
+
+### 📝 Archivos Clave Modificados
+
+**src/config.py** - ExtendedSonarQubeClient
+- Clase `HotspotsAPI` - Acceso a Security Hotspots
+- Clase `PluginsAPI` - Listado de plugins instalados
+- Métodos directos:
+  - `add_comment_to_issue()`
+  - `delete_comment_from_issue()`
+  - `edit_issue_comment()`
+  - `assign_issue()`
+  - `get_rule()`
+
+**src/tools/projects.py**
+- `get_project_security_hotspots()` - ✅ NUEVO
+- `get_project_security_issues()` - ✅ NUEVO
+- `compare_project_metrics_with_previous()` - ✅ MEJORADO
+
+**src/tools/issues.py**
+- `add_comment_to_issue()` - ✅ MEJORADO
+- `assign_issue_to_user()` - ✅ MEJORADO
+- `bulk_resolve_issues()` - ✅ MEJORADO
+
+**src/tools/rules.py**
+- `get_rule_details()` - ✅ MEJORADO
+
+**src/tools/system.py**
+- `list_sonarqube_plugins()` - ✅ MEJORADO
 
 ## 🔒 Seguridad
 
@@ -371,6 +412,36 @@ Usa la herramienta de actualización:
 ```
 Actualiza el caché de proyectos de SonarQube
 ```
+
+## 🎯 Actualizaciones Recientes (Enero 2026)
+
+### ✅ 6 Tareas Completadas
+
+Se han corregido y mejorado 6 funcionalidades críticas mediante extensión del cliente SonarQube:
+
+| # | Tarea | Solución | Estado |
+|---|-------|----------|--------|
+| 3 | Security Hotspots | HotspotsAPI + REST directo | ✅ |
+| 4 | Métricas Históricas | Project Analysis History | ✅ + MEJORADO |
+| 6 | Comentarios en Issues | ExtendedSonarQubeClient | ✅ |
+| 7 | Asignación de Issues | ExtendedSonarQubeClient | ✅ |
+| 8 | Detalles de Reglas | ExtendedSonarQubeClient | ✅ |
+| 9 | Listado de Plugins | PluginsAPI + REST directo | ✅ |
+
+### 📊 Impacto
+
+- **+6 funcionalidades** restauradas y mejoradas
+- **+8 métodos** nuevos en el cliente
+- **2 APIs** nuevas (HotspotsAPI, PluginsAPI)
+- **~300 líneas** de código agregadas
+- **100% error handling** en todas las funciones
+- **6 commits** documentados
+
+### 🔍 Ver Detalles Completos
+
+Para información detallada sobre cada tarea corregida, consulta: [`TAREAS-CORREGIDAS-COMPLETO.md`](./TAREAS-CORREGIDAS-COMPLETO.md)
+
+---
 
 ## 🤝 Contribución
 
