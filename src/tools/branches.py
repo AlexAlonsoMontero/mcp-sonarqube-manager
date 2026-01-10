@@ -4,8 +4,8 @@ from cache import get_project_key_by_name
 from config import sonar
 
 
-def register_branch_tools(mcp: FastMCP):
-    """Registra las herramientas relacionadas con branches"""
+def _register_branch_listing_tools(mcp: FastMCP):
+    """Registra herramientas de listado de branches"""
     
     @mcp.tool()
     def list_project_branches(project_name: str) -> dict:
@@ -122,6 +122,10 @@ def register_branch_tools(mcp: FastMCP):
                 "success": False,
                 "error": f"Error al obtener métricas: {str(e)}"
             }
+
+
+def _register_branch_comparison_tools(mcp: FastMCP):
+    """Registra herramientas de comparación de branches"""
     
     @mcp.tool()
     def compare_branches(
@@ -194,11 +198,16 @@ def register_branch_tools(mcp: FastMCP):
                 compare_value = compare_dict.get(metric, 0)
                 difference = compare_value - base_value
                 
+                # Determinar tendencia de forma legible
+                is_quality_metric = metric in ['bugs', 'vulnerabilities', 'code_smells', 'duplicated_lines_density']
+                is_better = (difference < 0 if is_quality_metric else difference > 0)
+                trend = "better" if is_better else ("worse" if difference != 0 else "same")
+                
                 comparison[metric] = {
                     f"{base_branch}": base_value,
                     f"{compare_branch}": compare_value,
                     "difference": difference,
-                    "trend": "better" if difference < 0 and metric != "coverage" else "worse" if difference > 0 and metric != "coverage" else "better" if difference > 0 and metric == "coverage" else "worse" if difference < 0 and metric == "coverage" else "same"
+                    "trend": trend
                 }
             
             return {
@@ -213,3 +222,9 @@ def register_branch_tools(mcp: FastMCP):
                 "success": False,
                 "error": f"Error al comparar branches: {str(e)}"
             }
+
+
+def register_branch_tools(mcp: FastMCP):
+    """Registra las herramientas relacionadas con branches"""
+    _register_branch_listing_tools(mcp)
+    _register_branch_comparison_tools(mcp)
