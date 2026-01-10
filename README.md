@@ -1,328 +1,215 @@
 # 🎉 MCP SonarQube Manager
 
-> **✅ VERSIÓN ESTABLE**: Todas las funcionalidades han sido corregidas y validadas.
-> **6 Tareas Completadas**: Seguridad hotspots, métricas históricas, comentarios en issues, asignación de issues, detalles de reglas, listado de plugins.
-> Este proyecto es completamente funcional y está listo para usar en producción.
+> **✅ Versión estable**: Integración completa con SonarQube mediante Model Context Protocol.
+> **31 herramientas**: Análisis de código, gestión de issues, métricas de calidad y seguridad.
+> **Listo para producción**: Completamente probado y funcional.
 
 ## 📋 Descripción
 
-MCP SonarQube Manager es un servidor MCP (Model Context Protocol) que permite interactuar con SonarQube a través de herramientas accesibles desde editores compatibles con MCP, como VS Code con GitHub Copilot.
+**MCP SonarQube Manager** es un servidor que implementa el **Model Context Protocol (MCP)** para integrar SonarQube con asistentes de IA como GitHub Copilot o Claude Desktop.
 
-Este servidor proporciona una interfaz intuitiva para consultar proyectos, analizar métricas de calidad de código, gestionar issues, explorar reglas y obtener información del sistema SonarQube, todo sin salir de tu editor.
+Permite a tu asistente de IA acceder, analizar y gestionar la calidad de tu código en tiempo real: consultar métricas, revisar vulnerabilidades, gestionar issues de seguridad y entender por qué se violan las reglas de codificación, todo sin salir de tu editor.
 
-## ✨ Características
+## ✨ Características Principales
 
-### 📊 Gestión de Proyectos
+- **📊 Análisis Completo**: Métricas de calidad, cobertura, bugs, vulnerabilidades y deuda técnica.
+- **🛡️ Seguridad**: Gestión de Security Hotspots y vulnerabilidades confirmadas.
+- **🐛 Gestión de Issues**: Listar, filtrar, asignar y resolver incidencias.
+- **📏 Reglas Inteligentes**: Explicaciones detalladas de qué es un problema y cómo solucionarlo.
+- **🌿 Multi-rama**: Análisis y comparación entre diferentes ramas del proyecto.
 
-- ✅ Listar todos los proyectos de SonarQube
-- ✅ Obtener métricas de calidad (LOC, coverage, bugs, vulnerabilidades, code smells)
-- ✅ Consultar resultados de Quality Gate
-- ✅ Ver duplicados de código
-- ✅ Analizar complejidad ciclomática
-- ✅ Obtener alertas de un proyecto
-- ✅ **NUEVO**: Obtener Security Hotspots (requieren revisión manual)
-- ✅ **NUEVO**: Comparar métricas con análisis anterior (históricas)
+---
 
-### 🐛 Gestión de Issues
+## 🛠️ 31 Herramientas Disponibles
 
-- ✅ Listar issues por severidad (BLOCKER, CRITICAL, MAJOR, MINOR, INFO)
-- ✅ Filtrar issues por tipo (BUG, VULNERABILITY, CODE_SMELL)
-- ✅ Consultar issues por regla específica
-- ✅ Ver issues asignados a un usuario
-- ✅ Filtrar issues por estado (OPEN, CONFIRMED, REOPENED, RESOLVED, CLOSED)
-- ✅ Buscar issues en componentes específicos
-- ✅ **NUEVO**: Añadir comentarios a issues
-- ✅ **NUEVO**: Asignar issues a usuarios
+### 📊 Proyectos (11 herramientas)
 
-### 🌿 Gestión de Branches
+| Herramienta | Descripción |
+|-------------|-------------|
+| `list_sonarqube_projects` | Lista todos los proyectos disponibles. |
+| `update_projects_cache` | Fuerza actualización del caché local de proyectos. |
+| `search_projects_by_name` | Busca proyectos por nombre parcial. |
+| `get_project_quality_metrics` | Métricas clave: bugs, coverage, code smells, deuda técnica. |
+| `get_project_quality_gate_status` | Verifica si el proyecto pasa los criterios de calidad (Quality Gate). |
+| `get_project_details` | Información detallada del proyecto e histórico de análisis. |
+| `get_project_analysis_history` | Historial de análisis previos y eventos asociados. |
+| `get_project_duplication_metrics` | Analiza código duplicado: % densidad, líneas y bloques. |
+| `get_project_complexity_metrics` | Complejidad ciclomática y cognitiva. |
+| `get_project_summary_report` | Reporte ejecutivo completo del estado del proyecto. |
+| `compare_project_metrics_with_previous` | Compara métricas actuales con análisis anterior (tendencias). |
 
-- ✅ Listar ramas analizadas de un proyecto
-- ✅ Obtener métricas de calidad de una rama específica
-- ✅ Ver el estado del Quality Gate por rama
-- ✅ Comparar métricas entre ramas
+### 🛡️ Seguridad (2 herramientas)
 
-### 📏 Gestión de Reglas
+| Herramienta | Descripción |
+|-------------|-------------|
+| `get_project_security_hotspots` | Puntos críticos de seguridad que requieren revisión manual. |
+| `get_project_security_issues` | Vulnerabilidades confirmadas que requieren acción inmediata. |
 
-- ✅ **NUEVO**: Obtener detalles completos de una regla específica
-- ✅ Buscar reglas por lenguaje y tags
-- ✅ Ver descripción, severidad, tipo y ejemplos de código
-- ✅ Listar reglas activas
+### 🐛 Issues (9 herramientas)
 
-### 🔧 Sistema
+| Herramienta | Descripción |
+|-------------|-------------|
+| `list_sonarqube_issues_by_severity` | Filtra por severidad (BLOCKER, CRITICAL, MAJOR, MINOR, INFO). |
+| `list_sonarqube_issues_by_type` | Filtra por tipo (BUG, VULNERABILITY, CODE_SMELL). |
+| `search_issues_by_file` | Encuentra issues en un archivo específico. |
+| `get_sonarqube_issue_details` | Detalles completos de una incidencia específica. |
+| `get_sonarqube_issues_statistics` | Resumen estadístico de issues por tipo y severidad. |
+| `add_comment_to_issue` | Añade un comentario a una incidencia. |
+| `assign_issue_to_user` | Asigna una incidencia a un usuario de SonarQube. |
+| `change_sonarqube_issue_status` | Cambia el estado (OPEN → RESOLVED, FALSE POSITIVE, etc.). |
+| `bulk_resolve_issues` | Resuelve múltiples incidencias simultáneamente. |
 
-- ✅ Verificar versión de SonarQube
-- ✅ Comprobar estado de salud del servidor
-- ✅ Actualizar caché de proyectos
-- ✅ **NUEVO**: Listar plugins instalados con categorización
+### 🌿 Ramas (3 herramientas)
 
-## 🔑 Requisitos Previos
+| Herramienta | Descripción |
+|-------------|-------------|
+| `list_project_branches` | Lista todas las ramas analizadas de un proyecto. |
+| `get_branch_metrics` | Obtiene métricas específicas de una rama. |
+| `compare_branches` | Compara métricas entre dos ramas (ej. `feature` vs `main`). |
 
-- **Python 3.8 o superior**
-- **SonarQube Server** (cualquier versión compatible con la API)
-- **Token de autenticación** de SonarQube
-- **VS Code** con soporte para MCP (GitHub Copilot)
+### 📏 Reglas y Sistema (6 herramientas)
+
+| Herramienta | Descripción |
+|-------------|-------------|
+| `get_rule_details` | Explicación detallada de una regla, con ejemplos correcto/incorrecto. |
+| `list_active_rules` | Lista reglas activas en el perfil de calidad. |
+| `search_rules_by_language` | Busca reglas por lenguaje (Python, TypeScript, Java, etc.). |
+| `list_sonarqube_plugins` | Lista plugins instalados en el servidor. |
+| `get_sonarqube_health_status` | Verifica el estado de salud del servidor SonarQube. |
+| `get_sonarqube_version` | Obtiene la versión del servidor. |
+
+---
 
 ## 📦 Instalación
 
-### 1. Clonar el repositorio
+### Requisitos
+- Python 3.10+
+- Acceso a servidor SonarQube con token de autenticación
 
+### 1. Clonar el repositorio
 ```bash
 git clone <url-del-repositorio>
 cd mcp-py-sonarqube
 ```
 
 ### 2. Crear entorno virtual
-
 ```bash
 python -m venv venv
-source venv/bin/activate  # En Linux/macOS
-# venv\Scripts\activate   # En Windows
+source venv/bin/activate       # Linux/Mac
+# venv\Scripts\activate         # Windows
 ```
 
 ### 3. Instalar dependencias
-
 ```bash
-pip install fastmcp python-sonarqube-api python-dotenv
+pip install -r requirements.txt
 ```
 
-Las dependencias principales son:
-
-- `fastmcp`: Framework para crear servidores MCP
-- `python-sonarqube-api`: Cliente Python para la API de SonarQube
-- `python-dotenv`: Gestión de variables de entorno
+---
 
 ## ⚙️ Configuración
 
-### 1. Configurar variables de entorno
+### Variables de Entorno
 
-Crea un archivo `.env` en la raíz del proyecto (usa `.env.example` como referencia):
+El servidor leerá automáticamente las variables desde un archivo `.env` en la raíz del proyecto. Esto facilita la configuración sin exponer credenciales en archivos JSON.
+
+**Crea `.env` basándote en `.env.example`:**
 
 ```bash
 cp .env.example .env
 ```
 
-Edita el archivo `.env` con tus credenciales:
+**Edita `.env` con tus datos:**
 
-```env
-SONARQUBE_SERVER_URL=http://tu-servidor-sonarqube:9000
-SONARQUBE_TOKEN=tu_token_de_autenticacion
+```ini
+# URL del servidor SonarQube
+SONARQUBE_SERVER_URL=http://localhost:9000
+
+# Token de autenticación
+# Genéralo en: SonarQube > My Account > Security > Tokens
+SONARQUBE_TOKEN=squ_tu_token_aqui_xxx
 ```
 
-#### Cómo obtener el token de SonarQube:
+> **Nota**: Las variables del `.env` se cargan automáticamente. No es necesario exponerlas en la configuración del cliente MCP.
 
-1. Accede a tu SonarQube Server
-2. Ve a **Mi Cuenta** → **Seguridad** → **Tokens**
-3. Genera un nuevo token con los permisos necesarios
-4. Copia el token y pégalo en el archivo `.env`
+---
 
-### 2. Verificar la conexión
+## 🔌 Integración con Clientes MCP
 
-Puedes ejecutar el servidor manualmente para verificar la conexión:
+Una vez configurado el `.env`, la configuración del cliente es muy simple: solo necesita apuntar al ejecutable de Python y al script `main.py`.
 
-```bash
-cd src
-python main.py
-```
+### VS Code (GitHub Copilot)
 
-Si todo está correctamente configurado, deberías ver:
-
-```
-🚀 Servidor MCP SonarQube iniciado. Versión: X.X.X
-```
-
-## 🔌 Configuración en VS Code
-
-Para usar este servidor MCP con GitHub Copilot en VS Code, necesitas configurar el archivo de configuración de MCP.
-
-### Paso 1: Localizar el archivo de configuración
-
-El archivo de configuración de MCP se encuentra en:
-
-- **Linux/macOS**: `~/.config/Code/User/globalStorage/github.copilot-chat/config/mcp.json`
+Edita el archivo de configuración de MCP:
+- **Linux/Mac**: `~/.config/Code/User/globalStorage/github.copilot-chat/config/mcp.json`
 - **Windows**: `%APPDATA%\Code\User\globalStorage\github.copilot-chat\config\mcp.json`
 
-Si el archivo no existe, créalo con la estructura base:
-
 ```json
 {
-  "mcpServers": {}
+  "mcpServers": {
+    "sonarqube": {
+      "command": "/ruta/absoluta/a/mcp-py-sonarqube/venv/bin/python",
+      "args": ["/ruta/absoluta/a/mcp-py-sonarqube/src/main.py"]
+    }
+  }
 }
 ```
 
-### Paso 2: Añadir el servidor SonarQube
+**Ejemplo en Linux:**
+```json
+{
+  "mcpServers": {
+    "sonarqube": {
+      "command": "/home/usuario/proyectos/mcp-py-sonarqube/venv/bin/python",
+      "args": ["/home/usuario/proyectos/mcp-py-sonarqube/src/main.py"]
+    }
+  }
+}
+```
 
-Edita el archivo `mcp.json` y añade la configuración del servidor:
+**Ejemplo en Windows:**
+```json
+{
+  "mcpServers": {
+    "sonarqube": {
+      "command": "C:/Users/usuario/proyectos/mcp-py-sonarqube/venv/Scripts/python.exe",
+      "args": ["C:/Users/usuario/proyectos/mcp-py-sonarqube/src/main.py"]
+    }
+  }
+}
+```
+
+> **Importante**: Usa siempre rutas absolutas. El ejecutable de Python debe estar dentro del venv para que cargue correctamente el `.env`.
+
+### Claude Desktop
+
+Edita: `~/Library/Application Support/Claude/claude_desktop_config.json` (Mac) o `%APPDATA%\Claude\claude_desktop_config.json` (Windows)
 
 ```json
 {
   "mcpServers": {
-    "sonarqube-manager": {
-      "command": "python",
-      "args": ["/ruta/absoluta/a/mcp-py-sonarqube/src/main.py"],
-      "env": {
-        "SONARQUBE_SERVER_URL": "http://tu-servidor-sonarqube:9000",
-        "SONARQUBE_TOKEN": "tu_token_de_autenticacion"
-      }
+    "sonarqube": {
+      "command": "/ruta/absoluta/a/mcp-py-sonarqube/venv/bin/python",
+      "args": ["/ruta/absoluta/a/mcp-py-sonarqube/src/main.py"]
     }
   }
 }
 ```
 
-**⚠️ Importante:**
+---
 
-- Reemplaza `/ruta/absoluta/a/mcp-py-sonarqube` con la ruta real donde clonaste el proyecto
-- Asegúrate de usar rutas absolutas, no relativas
-- En Windows, usa barras invertidas dobles (`\\`) o barras normales (`/`)
+## 🚀 Ejemplos de Uso
 
-#### Ejemplo en Linux/macOS:
+Una vez configurado, pregunta a tu asistente:
 
-```json
-{
-  "mcpServers": {
-    "sonarqube-manager": {
-      "command": "python",
-      "args": ["/home/usuario/proyectos/mcp-py-sonarqube/src/main.py"],
-      "env": {
-        "SONARQUBE_SERVER_URL": "http://192.168.1.100:9000",
-        "SONARQUBE_TOKEN": "squ_abcd1234efgh5678..."
-      }
-    }
-  }
-}
-```
+- *"¿Cuál es el estado de calidad del proyecto 'backend-api'?"*
+- *"Lista los security hotspots del proyecto 'frontend' que necesitan revisión."*
+- *"¿Hay alguna vulnerabilidad crítica en el archivo `auth.service.ts`?"*
+- *"Explícame por qué falla la regla 'python:S1192' y dame un ejemplo de cómo corregirla."*
+- *"Asigna el issue #ABC123 al usuario 'dev_senior'."*
+- *"Compara la cobertura de la rama 'feature/login' con 'main'."*
+- *"Genera un reporte completo de la calidad del proyecto 'core-api'."*
 
-#### Ejemplo en Windows:
-
-```json
-{
-  "mcpServers": {
-    "sonarqube-manager": {
-      "command": "python",
-      "args": ["C:/Users/usuario/proyectos/mcp-py-sonarqube/src/main.py"],
-      "env": {
-        "SONARQUBE_SERVER_URL": "http://192.168.1.100:9000",
-        "SONARQUBE_TOKEN": "squ_abcd1234efgh5678..."
-      }
-    }
-  }
-}
-```
-
-### Paso 3: Reiniciar VS Code
-
-Después de editar el archivo de configuración:
-
-1. Cierra completamente VS Code
-2. Abre VS Code de nuevo
-3. Abre el chat de GitHub Copilot
-4. Verifica que el servidor esté disponible escribiendo `@` y buscando herramientas de SonarQube
-
-### Paso 4: Verificar la integración
-
-En el chat de GitHub Copilot, puedes probar comandos como:
-
-```
-¿Cuál es la versión de SonarQube?
-```
-
-```
-Lista todos mis proyectos de SonarQube
-```
-
-```
-Muéstrame las métricas de calidad del proyecto "mi-proyecto"
-```
-
-## 🚀 Uso
-
-### Configuración para OpenCode (cliente opencode)
-
-Si usas el cliente OpenCode, la configuración de MCP sigue el esquema de OpenCode. A continuación un ejemplo (JSON/JSONC) que muestra la estructura mínima. Ajusta `command` y `environment` según tu entorno:
-
-```json
-{
-  "$schema": "https://opencode.ai/config.json",
-  "mcp": {
-    "sonarqube-manager": {
-      "type": "local",
-      "command": [
-        "python",
-        "/home/alex/Programacion/mcps/mcp-py-sonarqube/src/main.py"
-      ],
-      "enabled": true,
-      "environment": {
-        "SONARQUBE_SERVER_URL": "http://tu-servidor-sonarqube:9000",
-        "SONARQUBE_TOKEN": "squ_abcd1234efgh5678..."
-      }
-    }
-  }
-}
-```
-
-- Reemplaza `sonarqube-manager` por otro nombre si prefieres exponerlo con otro identificador.
-- Edita `SONARQUBE_SERVER_URL` y `SONARQUBE_TOKEN` con tu servidor y token reales (o elimina las variables y usa un `.env` local si prefieres).
-- Si usas rutas distintas o un entorno virtual, cambia `command` por la invocación adecuada (por ejemplo `"command": ["/home/usuario/venv/bin/python", "/ruta/.../src/main.py"]`).
-- Ten en cuenta que algunos clientes requieren JSON estricto (sin comentarios ni comas finales). Si tu cliente no acepta comentarios, elimina las líneas comentadas.
-
-Una vez configurado el servidor MCP en VS Code, puedes interactuar con SonarQube de forma natural a través del chat de GitHub Copilot.
-
-### Ejemplos de comandos
-
-#### Consultar proyectos
-
-```
-Lista todos los proyectos de SonarQube
-```
-
-#### Analizar métricas
-
-```
-Muéstrame las métricas de calidad del proyecto "nombre-proyecto"
-```
-
-```
-¿Cuál es el estado del Quality Gate de "mi-aplicacion"?
-```
-
-#### Gestionar issues
-
-```
-Lista los issues críticos del proyecto "api-backend"
-```
-
-```
-Muéstrame todos los bugs del proyecto "frontend-app"
-```
-
-```
-¿Qué issues tiene asignados el usuario "john.doe"?
-```
-
-#### Explorar branches
-
-```
-Lista las ramas analizadas del proyecto "microservicio-1"
-```
-
-```
-Compara las métricas de la rama "develop" con "main" del proyecto "web-app"
-```
-
-#### Información de reglas
-
-```
-Explícame la regla "python:S1192"
-```
-
-```
-Busca reglas de Java relacionadas con seguridad
-```
-
-#### Estado del sistema
-
-```
-¿Cuál es el estado de salud de SonarQube?
-```
+---
 
 ## 🏗️ Estructura del Proyecto
 
@@ -330,145 +217,66 @@ Busca reglas de Java relacionadas con seguridad
 mcp-py-sonarqube/
 ├── src/
 │   ├── main.py              # Punto de entrada del servidor MCP
-│   ├── config.py            # Configuración y cliente SonarQube extendido
-│   │                         # - ExtendedSonarQubeClient
-│   │                         # - HotspotsAPI
-│   │                         # - PluginsAPI
-│   ├── cache.py             # Sistema de caché de proyectos
-│   └── tools/               # Herramientas MCP
-│       ├── __init__.py
-│       ├── projects.py      # Herramientas de proyectos (+ hotspots, históricas)
-│       ├── issues.py        # Herramientas de issues (+ comentarios, asignación)
-│       ├── branches.py      # Herramientas de ramas
-│       ├── rules.py         # Herramientas de reglas (+ detalles de regla)
-│       └── system.py        # Herramientas del sistema (+ plugins)
-├── .env                     # Variables de entorno (no versionado)
+│   ├── config.py            # Cliente SonarQube extendido (APIs personalizadas)
+│   ├── cache.py             # Gestión de caché de proyectos
+│   └── tools/               # Módulos de herramientas MCP
+│       ├── projects.py      # 11 herramientas para análisis de proyectos
+│       ├── issues.py        # 9 herramientas para gestión de issues
+│       ├── branches.py      # 3 herramientas para análisis de ramas
+│       ├── rules.py         # Herramientas para reglas de calidad
+│       └── system.py        # Herramientas del sistema
+├── .env                     # Variables de entorno (no commitear)
 ├── .env.example             # Plantilla de configuración
-├── .gitignore
-├── TAREAS-CORREGIDAS-COMPLETO.md  # Documentación de todas las tareas corregidas
-├── resultados-pruebas-reales.md   # Resultados de pruebas
-└── README.md
+├── requirements.txt         # Dependencias Python
+└── README.md                # Esta documentación
 ```
 
-### 📝 Archivos Clave Modificados
-
-**src/config.py** - ExtendedSonarQubeClient
-- Clase `HotspotsAPI` - Acceso a Security Hotspots
-- Clase `PluginsAPI` - Listado de plugins instalados
-- Métodos directos:
-  - `add_comment_to_issue()`
-  - `delete_comment_from_issue()`
-  - `edit_issue_comment()`
-  - `assign_issue()`
-  - `get_rule()`
-
-**src/tools/projects.py**
-- `get_project_security_hotspots()` - ✅ NUEVO
-- `get_project_security_issues()` - ✅ NUEVO
-- `compare_project_metrics_with_previous()` - ✅ MEJORADO
-
-**src/tools/issues.py**
-- `add_comment_to_issue()` - ✅ MEJORADO
-- `assign_issue_to_user()` - ✅ MEJORADO
-- `bulk_resolve_issues()` - ✅ MEJORADO
-
-**src/tools/rules.py**
-- `get_rule_details()` - ✅ MEJORADO
-
-**src/tools/system.py**
-- `list_sonarqube_plugins()` - ✅ MEJORADO
+---
 
 ## 🔒 Seguridad
 
-- **Nunca compartas tu archivo `.env`** ni tu token de SonarQube
-- El archivo `.env` está incluido en `.gitignore` para evitar commits accidentales
-- Usa tokens con los permisos mínimos necesarios
-- Rota los tokens periódicamente
+- **Nunca compartas tu `.env`**: Contiene credenciales sensibles.
+- El `.env` está en `.gitignore` para prevenir commits accidentales.
+- Usa tokens con permisos mínimos necesarios.
+- Rota los tokens periódicamente.
 
-## 🐛 Solución de Problemas
+---
 
-### El servidor no se conecta a SonarQube
+## 🧪 Testing
 
-1. Verifica que `SONARQUBE_SERVER_URL` sea correcta
-2. Asegúrate de que el servidor SonarQube esté accesible
-3. Comprueba que el token sea válido y tenga permisos
+Para verificar que todo funciona correctamente:
 
-### VS Code no reconoce el servidor MCP
-
-1. Verifica que la ruta en `mcp.json` sea absoluta y correcta
-2. Asegúrate de haber reiniciado completamente VS Code
-3. Revisa la consola de salida de VS Code para errores
-
-### Errores de importación
-
-1. Verifica que todas las dependencias estén instaladas
-2. Asegúrate de estar usando el entorno virtual correcto
-3. Reinstala las dependencias: `pip install --upgrade fastmcp python-sonarqube-api python-dotenv`
-
-### El caché de proyectos está desactualizado
-
-Usa la herramienta de actualización:
-
+```bash
+source venv/bin/activate
+python3 << 'EOF'
+import sys
+sys.path.insert(0, 'src')
+from main import mcp
+print("✅ MCP Server initialized successfully")
+EOF
 ```
-Actualiza el caché de proyectos de SonarQube
-```
-
-## 🎯 Actualizaciones Recientes (Enero 2026)
-
-### ✅ 6 Tareas Completadas
-
-Se han corregido y mejorado 6 funcionalidades críticas mediante extensión del cliente SonarQube:
-
-| # | Tarea | Solución | Estado |
-|---|-------|----------|--------|
-| 3 | Security Hotspots | HotspotsAPI + REST directo | ✅ |
-| 4 | Métricas Históricas | Project Analysis History | ✅ + MEJORADO |
-| 6 | Comentarios en Issues | ExtendedSonarQubeClient | ✅ |
-| 7 | Asignación de Issues | ExtendedSonarQubeClient | ✅ |
-| 8 | Detalles de Reglas | ExtendedSonarQubeClient | ✅ |
-| 9 | Listado de Plugins | PluginsAPI + REST directo | ✅ |
-
-### 📊 Impacto
-
-- **+6 funcionalidades** restauradas y mejoradas
-- **+8 métodos** nuevos en el cliente
-- **2 APIs** nuevas (HotspotsAPI, PluginsAPI)
-- **~300 líneas** de código agregadas
-- **100% error handling** en todas las funciones
-- **6 commits** documentados
-
-### 🔍 Ver Detalles Completos
-
-Para información detallada sobre cada tarea corregida, consulta: [`TAREAS-CORREGIDAS-COMPLETO.md`](./TAREAS-CORREGIDAS-COMPLETO.md)
 
 ---
 
 ## 🤝 Contribución
 
-Este proyecto está en fase beta y agradecemos cualquier contribución:
+Las contribuciones son bienvenidas. Por favor:
 
-1. Reporta bugs y problemas en Issues
-2. Sugiere nuevas características
-3. Envía Pull Requests con mejoras
-4. Comparte tu experiencia de uso
-
-## 📝 Licencia
-
-Este proyecto está licenciado exclusivamente para **uso no comercial**. No se permite el uso de este código con fines de lucro sin autorización expresa del autor.
-
-### Términos de Uso
-
-- ✅ **Permitido:** Uso personal, educativo, investigación, proyectos de código abierto sin ánimo de lucro
-- ❌ **No permitido:** Uso comercial, redistribución con fines de lucro, incorporación en productos comerciales
-
-Para uso comercial o con fines de lucro, contacta con el autor para obtener autorización.
-
-## 📧 Contacto
-
-Para consultas, permisos comerciales o más información:
-
-📬 **Email:** lxalonso@gmail.com
+1. Abre un issue primero para discutir cambios importantes.
+2. Mantén la estructura y convenciones de código existentes.
+3. Incluye pruebas para nuevas funcionalidades.
 
 ---
 
-**Desarrollado con ❤️ usando FastMCP y SonarQube API**
+## 📝 Licencia
+
+**Licencia No Comercial**: Este proyecto está disponible para uso personal y educativo.
+
+- ✅ **Permitido**: Uso personal, educativo, investigación, proyectos open-source sin fines de lucro.
+- ❌ **Prohibido**: Uso comercial, redistribución con fines de lucro, incorporación en productos comerciales.
+
+Para uso comercial, contacta con el autor.
+
+---
+
+**Desarrollado con ❤️ usando FastMCP y Python SonarQube API**
