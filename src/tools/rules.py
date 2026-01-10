@@ -3,63 +3,8 @@ from fastmcp import FastMCP
 from config import sonar
 
 
-def register_rule_tools(mcp: FastMCP):
-    """Registra las herramientas relacionadas con reglas"""
-    
-    @mcp.tool()
-    def get_rule_details(rule_key: str) -> dict:
-        """
-        Obtiene la explicación completa de una regla.
-        
-        Muestra qué hace la regla, por qué es importante, ejemplos de código
-        incorrecto y correcto, y cómo solucionarlo.
-        """
-        if not rule_key or not rule_key.strip():
-            return {
-                "success": False,
-                "error": "El rule_key no puede estar vacío"
-            }
-        
-        try:
-            # Usar el método extendido del cliente SonarQube
-            result = sonar.get_rule(key=rule_key)
-            
-            # Verificar si hay error en la respuesta
-            if isinstance(result, dict) and 'errors' in result:
-                return {
-                    "success": False,
-                    "error": f"Error del servidor: {result['errors']}"
-                }
-            
-            # Extraer la regla del resultado
-            if not result or 'rule' not in result:
-                return {
-                    "success": False,
-                    "error": f"Regla '{rule_key}' no encontrada"
-                }
-            
-            rule = result['rule']
-            
-            return {
-                "success": True,
-                "rule": {
-                    "key": rule.get('key', 'N/A'),
-                    "name": rule.get('name', 'N/A'),
-                    "type": rule.get('type', 'N/A'),
-                    "severity": rule.get('severity', 'N/A'),
-                    "status": rule.get('status', 'N/A'),
-                    "language": rule.get('lang', 'N/A'),
-                    "description": rule.get('htmlDesc', rule.get('mdDesc', 'N/A')),
-                    "tags": rule.get('tags', []),
-                    "debt_remediation": rule.get('defaultDebtRemFnType', 'N/A'),
-                    "effort": rule.get('gapDescription', 'N/A')
-                }
-            }
-        except Exception as e:
-            return {
-                "success": False,
-                "error": f"Error al obtener regla: {str(e)}"
-            }
+def _register_rule_search_tools(mcp: FastMCP):
+    """Registra herramientas de búsqueda de reglas"""
     
     @mcp.tool()
     def list_active_rules(language: str = "", page_size: int = 50) -> dict:
@@ -170,3 +115,68 @@ def register_rule_tools(mcp: FastMCP):
                 "success": False,
                 "error": f"Error al buscar reglas: {str(e)}"
             }
+
+
+def _register_rule_details_tools(mcp: FastMCP):
+    """Registra herramientas de detalles de reglas"""
+    
+    @mcp.tool()
+    def get_rule_details(rule_key: str) -> dict:
+        """
+        Obtiene la explicación completa de una regla.
+        
+        Muestra qué hace la regla, por qué es importante, ejemplos de código
+        incorrecto y correcto, y cómo solucionarlo.
+        """
+        if not rule_key or not rule_key.strip():
+            return {
+                "success": False,
+                "error": "El rule_key no puede estar vacío"
+            }
+        
+        try:
+            # Usar el método extendido del cliente SonarQube
+            result = sonar.get_rule(key=rule_key)
+            
+            # Verificar si hay error en la respuesta
+            if isinstance(result, dict) and 'errors' in result:
+                return {
+                    "success": False,
+                    "error": f"Error del servidor: {result['errors']}"
+                }
+            
+            # Extraer la regla del resultado
+            if not result or 'rule' not in result:
+                return {
+                    "success": False,
+                    "error": f"Regla '{rule_key}' no encontrada"
+                }
+            
+            rule = result['rule']
+            
+            return {
+                "success": True,
+                "rule": {
+                    "key": rule.get('key', 'N/A'),
+                    "name": rule.get('name', 'N/A'),
+                    "type": rule.get('type', 'N/A'),
+                    "severity": rule.get('severity', 'N/A'),
+                    "status": rule.get('status', 'N/A'),
+                    "language": rule.get('lang', 'N/A'),
+                    "description": rule.get('htmlDesc', rule.get('mdDesc', 'N/A')),
+                    "tags": rule.get('tags', []),
+                    "debt_remediation": rule.get('defaultDebtRemFnType', 'N/A'),
+                    "effort": rule.get('gapDescription', 'N/A')
+                }
+            }
+        except Exception as e:
+            return {
+                "success": False,
+                "error": f"Error al obtener regla: {str(e)}"
+            }
+
+
+def register_rule_tools(mcp: FastMCP):
+    """Registra las herramientas relacionadas con reglas"""
+    _register_rule_search_tools(mcp)
+    _register_rule_details_tools(mcp)
