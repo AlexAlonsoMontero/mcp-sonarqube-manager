@@ -557,9 +557,7 @@ def register_project_tools(mcp: FastMCP):
         try:
             metrics_keys = [
                 "complexity",
-                "cognitive_complexity",
-                "function_complexity",
-                "file_complexity"
+                "cognitive_complexity"
             ]
             
             measures = sonar.measures.get_component_with_specified_measures(
@@ -584,9 +582,7 @@ def register_project_tools(mcp: FastMCP):
                 "project": project_name,
                 "complexity": {
                     "cyclomatic_complexity": metrics_dict.get('complexity', 'N/A'),
-                    "cognitive_complexity": metrics_dict.get('cognitive_complexity', 'N/A'),
-                    "function_complexity": metrics_dict.get('function_complexity', 'N/A'),
-                    "file_complexity": metrics_dict.get('file_complexity', 'N/A')
+                    "cognitive_complexity": metrics_dict.get('cognitive_complexity', 'N/A')
                 }
             }
         except Exception as e:
