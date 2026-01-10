@@ -160,6 +160,21 @@ class ExtendedSonarQubeClient(SonarQubeClient):
         
         response = self.session.get(url, params=params)
         return response.json()
+    
+    def get_project_qualitygates_status(self, projectKey):
+        """
+        Obtiene el estado del Quality Gate de un proyecto.
+        
+        :param projectKey: Clave del proyecto
+        :return: Diccionario con estado del Quality Gate
+        """
+        url = f"{self.base_url}/api/qualitygates/project_status"
+        params = {
+            'projectKey': projectKey
+        }
+        
+        response = self.session.get(url, params=params)
+        return response.json()
 
 
 sonar = ExtendedSonarQubeClient(

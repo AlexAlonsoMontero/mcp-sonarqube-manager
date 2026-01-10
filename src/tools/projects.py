@@ -114,7 +114,7 @@ def register_project_tools(mcp: FastMCP):
             }
         
         try:
-            qg_status = sonar.qualitygates.get_project_qualitygates_status(projectKey=project_key)
+            qg_status = sonar.get_project_qualitygates_status(projectKey=project_key)
             
             if not qg_status:
                 return {
