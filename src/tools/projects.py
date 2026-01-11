@@ -352,7 +352,7 @@ def _register_project_analysis_tools(mcp: FastMCP):
                 "status": qg.get("quality_gate_status", "N/A"),
                 "passed": qg.get("passed", False)
             }
-        except (ValueError, KeyError):
+        except Exception:
             return {"status": "N/A", "passed": False}
     
     # Helper function: get metrics info for summary
@@ -361,7 +361,7 @@ def _register_project_analysis_tools(mcp: FastMCP):
         try:
             metrics = get_project_quality_metrics(project_name)
             return metrics.get("metrics", {}) if metrics.get("success") else {}
-        except (ValueError, KeyError):
+        except Exception:
             return {}
     
     # Helper function: get issues summary for report
@@ -382,7 +382,7 @@ def _register_project_analysis_tools(mcp: FastMCP):
                     summary["by_severity"][severity] = summary["by_severity"].get(severity, 0) + 1
                     summary["by_type"][issue_type] = summary["by_type"].get(issue_type, 0) + 1
                 return summary
-        except (ValueError, KeyError):
+        except Exception:
             pass
         return {}
     
@@ -428,7 +428,7 @@ def _register_project_analysis_tools(mcp: FastMCP):
                 last_analysis = None
                 if isinstance(analyses, dict) and 'analyses' in analyses and analyses['analyses']:
                     last_analysis = analyses['analyses'][0].get('date', 'N/A')
-            except (ValueError, KeyError):
+            except Exception:
                 last_analysis = 'N/A'
             
             return {
@@ -565,7 +565,7 @@ def _register_project_analysis_tools(mcp: FastMCP):
                         for measure in previous_measures['component'].get('measures', []):
                             metric_key = measure['metric']
                             previous_metrics[metric_key] = measure.get('value', 'N/A')
-                except (ValueError, KeyError):
+                except Exception:
                     # Si no se puede obtener del análisis específico, usamos None
                     pass
             
@@ -583,7 +583,7 @@ def _register_project_analysis_tools(mcp: FastMCP):
                         variation = round(curr_float - prev_float, 2)
                         
                         trend = _get_metric_trend(metric_key, variation)
-                    except (ValueError, TypeError):
+                    except Exception:
                         variation = 'N/A'
                 elif previous_value == 'N/A':
                     trend = 'first_analysis'
