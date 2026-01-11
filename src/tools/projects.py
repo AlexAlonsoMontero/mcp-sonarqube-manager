@@ -313,93 +313,94 @@ def _register_project_metrics_tools(mcp: FastMCP):
             }
 
 
+# Helper functions for project analysis (extracted for complexity reduction)
+def _get_metric_trend(metric_key: str, variation: float) -> str:
+    """Determina la tendencia basada en tipo de métrica."""
+    if metric_key in ['bugs', 'vulnerabilities', 'code_smells', 'duplicated_lines_density']:
+        if variation < 0:
+            return 'improved'
+        elif variation > 0:
+            return 'worsened'
+        else:
+            return 'unchanged'
+    elif metric_key == 'coverage':
+        if variation > 0:
+            return 'improved'
+        elif variation < 0:
+            return 'worsened'
+        else:
+            return 'unchanged'
+    else:
+        return 'changed' if variation != 0 else 'unchanged'
+
+
+def _calculate_hotspot_statistics(hotspots: list) -> tuple:
+    """Calcula estadísticas de hotspots por status y resolución."""
+    status_stats = {}
+    resolution_stats = {}
+    for hotspot in hotspots:
+        status = hotspot['status']
+        status_stats[status] = status_stats.get(status, 0) + 1
+        resolution = hotspot['resolution']
+        if resolution != 'N/A':
+            resolution_stats[resolution] = resolution_stats.get(resolution, 0) + 1
+    return status_stats, resolution_stats
+
+
+def _calculate_severity_statistics(issues: list) -> dict:
+    """Calcula estadísticas de issues por severidad."""
+    severity_stats = {}
+    for issue in issues:
+        severity = issue['severity']
+        severity_stats[severity] = severity_stats.get(severity, 0) + 1
+    return severity_stats
+
+
+def _get_quality_gate_info(project_name: str) -> dict:
+    """Obtiene información del Quality Gate."""
+    try:
+        qg = get_project_quality_gate_status(project_name)
+        return {
+            "status": qg.get("quality_gate_status", "N/A"),
+            "passed": qg.get("passed", False)
+        }
+    except Exception:
+        return {"status": "N/A", "passed": False}
+
+
+def _get_metrics_info(project_name: str) -> dict:
+    """Obtiene información de métricas."""
+    try:
+        metrics = get_project_quality_metrics(project_name)
+        return metrics.get("metrics", {}) if metrics.get("success") else {}
+    except Exception:
+        return {}
+
+
+def _get_issues_summary_info(project_key: str) -> dict:
+    """Obtiene resumen de issues por severidad y tipo."""
+    try:
+        issues = sonar.issues.search_issues(component=project_key)
+        if isinstance(issues, dict) and 'issues' in issues:
+            issues_list = issues['issues']
+            summary = {
+                "total": len(issues_list),
+                "by_severity": {},
+                "by_type": {}
+            }
+            for issue in issues_list:
+                severity = issue.get('severity', 'UNKNOWN')
+                issue_type = issue.get('type', 'UNKNOWN')
+                summary["by_severity"][severity] = summary["by_severity"].get(severity, 0) + 1
+                summary["by_type"][issue_type] = summary["by_type"].get(issue_type, 0) + 1
+            return summary
+    except Exception:
+        pass
+    return {}
+
+
 def _register_project_analysis_tools(mcp: FastMCP):
     """Registra herramientas de análisis de proyectos"""
-    
-    # Helper function: determine metric trend based on metric type
-    def _get_metric_trend(metric_key: str, variation: float) -> str:
-        """Determina la tendencia basada en tipo de métrica."""
-        if metric_key in ['bugs', 'vulnerabilities', 'code_smells', 'duplicated_lines_density']:
-            if variation < 0:
-                return 'improved'
-            elif variation > 0:
-                return 'worsened'
-            else:
-                return 'unchanged'
-        elif metric_key == 'coverage':
-            if variation > 0:
-                return 'improved'
-            elif variation < 0:
-                return 'worsened'
-            else:
-                return 'unchanged'
-        else:
-            return 'changed' if variation != 0 else 'unchanged'
-    
-    # Helper function: calculate hotspot statistics by status and resolution
-    def _calculate_hotspot_statistics(hotspots: list) -> tuple:
-        """Calcula estadísticas de hotspots por status y resolución."""
-        status_stats = {}
-        resolution_stats = {}
-        for hotspot in hotspots:
-            status = hotspot['status']
-            status_stats[status] = status_stats.get(status, 0) + 1
-            resolution = hotspot['resolution']
-            if resolution != 'N/A':
-                resolution_stats[resolution] = resolution_stats.get(resolution, 0) + 1
-        return status_stats, resolution_stats
-    
-    # Helper function: calculate issue statistics by severity
-    def _calculate_severity_statistics(issues: list) -> dict:
-        """Calcula estadísticas de issues por severidad."""
-        severity_stats = {}
-        for issue in issues:
-            severity = issue['severity']
-            severity_stats[severity] = severity_stats.get(severity, 0) + 1
-        return severity_stats
-    
-    # Helper function: get quality gate info for summary
-    def _get_quality_gate_info(project_name: str) -> dict:
-        """Obtiene información del Quality Gate."""
-        try:
-            qg = get_project_quality_gate_status(project_name)
-            return {
-                "status": qg.get("quality_gate_status", "N/A"),
-                "passed": qg.get("passed", False)
-            }
-        except Exception:
-            return {"status": "N/A", "passed": False}
-    
-    # Helper function: get metrics info for summary
-    def _get_metrics_info(project_name: str) -> dict:
-        """Obtiene información de métricas."""
-        try:
-            metrics = get_project_quality_metrics(project_name)
-            return metrics.get("metrics", {}) if metrics.get("success") else {}
-        except Exception:
-            return {}
-    
-    # Helper function: get issues summary for report
-    def _get_issues_summary_info(project_key: str) -> dict:
-        """Obtiene resumen de issues por severidad y tipo."""
-        try:
-            issues = sonar.issues.search_issues(component=project_key)
-            if isinstance(issues, dict) and 'issues' in issues:
-                issues_list = issues['issues']
-                summary = {
-                    "total": len(issues_list),
-                    "by_severity": {},
-                    "by_type": {}
-                }
-                for issue in issues_list:
-                    severity = issue.get('severity', 'UNKNOWN')
-                    issue_type = issue.get('type', 'UNKNOWN')
-                    summary["by_severity"][severity] = summary["by_severity"].get(severity, 0) + 1
-                    summary["by_type"][issue_type] = summary["by_type"].get(issue_type, 0) + 1
-                return summary
-        except Exception:
-            pass
-        return {}
     
     @mcp.tool()
     def get_project_details(project_name: str) -> dict:
