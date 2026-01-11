@@ -63,306 +63,257 @@ def _register_project_listing_tools(mcp: FastMCP):
 
 def _register_project_metrics_tools(mcp: FastMCP):
     """Registra herramientas de métricas de proyectos"""
+    mcp.tool()(get_project_quality_metrics)
+    mcp.tool()(get_project_quality_gate_status)
+    mcp.tool()(get_project_duplication_metrics)
+    mcp.tool()(get_project_complexity_metrics)
+
+
+def get_project_quality_metrics(project_name: str) -> dict:
+    """
+    Obtiene métricas de calidad del código de un proyecto.
     
-    @mcp.tool()
-    def get_project_quality_metrics(project_name: str) -> dict:
-        """
-        Obtiene métricas de calidad del código de un proyecto.
-        
-        Incluye: LOC, coverage, bugs, vulnerabilities, code smells, deuda técnica, etc.
-        """
-        project_key = get_project_key_by_name(project_name)
-        
-        if not project_key:
-            return {
-                "success": False,
-                "error": f"Proyecto '{project_name}' no encontrado en el caché"
-            }
-        
-        try:
-            # Métricas a obtener
-            metrics_keys = [
-                "ncloc",  # Líneas de código
-                "coverage",  # Cobertura de tests
-                "bugs",  # Bugs
-                "vulnerabilities",  # Vulnerabilidades
-                "code_smells",  # Code smells
-                "sqale_index",  # Deuda técnica en minutos
-                "sqale_rating",  # Rating de mantenibilidad
-                "reliability_rating",  # Rating de fiabilidad
-                "security_rating",  # Rating de seguridad
-                "duplicated_lines_density",  # % líneas duplicadas
-                "complexity"  # Complejidad ciclomática
-            ]
-            
-            measures = sonar.measures.get_component_with_specified_measures(
-                component=project_key,
-                fields="metrics,periods",
-                metricKeys=",".join(metrics_keys)
-            )
-            
-            if not measures or 'component' not in measures:
-                return {
-                    "success": False,
-                    "error": "No se pudieron obtener las métricas"
-                }
-            
-            # Extraer métricas
-            metrics_dict = {}
-            for measure in measures['component'].get('measures', []):
-                metric_key = measure['metric']
-                value = measure.get('value', 'N/A')
-                metrics_dict[metric_key] = value
-            
-            return {
-                "success": True,
-                "project": project_name,
-                "metrics": {
-                    "lines_of_code": metrics_dict.get('ncloc', 'N/A'),
-                    "coverage": _format_percentage_metric(
-                        metrics_dict.get('coverage', 'N/A')
-                    ),
-                    "bugs": metrics_dict.get('bugs', 'N/A'),
-                    "vulnerabilities": metrics_dict.get('vulnerabilities', 'N/A'),
-                    "code_smells": metrics_dict.get('code_smells', 'N/A'),
-                    "technical_debt_minutes": metrics_dict.get('sqale_index', 'N/A'),
-                    "maintainability_rating": metrics_dict.get('sqale_rating', 'N/A'),
-                    "reliability_rating": metrics_dict.get(
-                        'reliability_rating', 'N/A'
-                    ),
-                    "security_rating": metrics_dict.get('security_rating', 'N/A'),
-                    "duplicated_lines_density": _format_percentage_metric(
-                        metrics_dict.get('duplicated_lines_density', 'N/A')
-                    ),
-                    "complexity": metrics_dict.get('complexity', 'N/A')
-                }
-            }
-        except Exception as e:
-            return {
-                "success": False,
-                "error": f"Error al obtener métricas: {str(e)}"
-            }
+    Incluye: LOC, coverage, bugs, vulnerabilities, code smells, deuda técnica, etc.
+    """
+    project_key = get_project_key_by_name(project_name)
     
-    @mcp.tool()
-    def get_project_quality_gate_status(project_name: str) -> dict:
-        """
-        Obtiene el estado del Quality Gate de un proyecto.
-        
-        Indica si el proyecto pasa o falla las validaciones de calidad configuradas.
-        """
-        project_key = get_project_key_by_name(project_name)
-        
-        if not project_key:
-            return {
-                "success": False,
-                "error": f"Proyecto '{project_name}' no encontrado en el caché"
-            }
-        
-        try:
-            qg_status = sonar.get_project_qualitygates_status(projectKey=project_key)
-            
-            if not qg_status:
-                return {
-                    "success": False,
-                    "error": "No se pudo obtener el estado del Quality Gate"
-                }
-            
-            status = qg_status.get('projectStatus', {}).get('status', 'UNKNOWN')
-            conditions = qg_status.get('projectStatus', {}).get('conditions', [])
-            
-            failed_conditions = []
-            passed_conditions = []
-            
-            for condition in conditions:
-                condition_info = {
-                    "metric": condition.get('metricKey', 'N/A'),
-                    "operator": condition.get('comparator', 'N/A'),
-                    "error_threshold": condition.get('errorThreshold', 'N/A'),
-                    "actual_value": condition.get('actualValue', 'N/A'),
-                    "status": condition.get('status', 'N/A')
-                }
-                
-                if condition.get('status') == 'ERROR':
-                    failed_conditions.append(condition_info)
-                else:
-                    passed_conditions.append(condition_info)
-            
-            return {
-                "success": True,
-                "project": project_name,
-                "quality_gate_status": status,
-                "passed": status == 'OK',
-                "failed_conditions": failed_conditions,
-                "passed_conditions": passed_conditions,
-                "total_conditions": len(conditions)
-            }
-        except Exception as e:
-            return {
-                "success": False,
-                "error": f"Error al obtener Quality Gate: {str(e)}"
-            }
-    
-    @mcp.tool()
-    def get_project_duplication_metrics(project_name: str) -> dict:
-        """
-        Obtiene métricas de duplicación de código de un proyecto.
-        
-        Muestra porcentaje de código duplicado, líneas y bloques duplicados.
-        """
-        project_key = get_project_key_by_name(project_name)
-        
-        if not project_key:
-            return {
-                "success": False,
-                "error": f"Proyecto '{project_name}' no encontrado en el caché"
-            }
-        
-        try:
-            metrics_keys = [
-                "duplicated_lines_density",
-                "duplicated_lines",
-                "duplicated_blocks",
-                "duplicated_files"
-            ]
-            
-            measures = sonar.measures.get_component_with_specified_measures(
-                component=project_key,
-                metricKeys=",".join(metrics_keys)
-            )
-            
-            if not measures or 'component' not in measures:
-                return {
-                    "success": False,
-                    "error": "No se pudieron obtener las métricas de duplicación"
-                }
-            
-            metrics_dict = {}
-            for measure in measures['component'].get('measures', []):
-                metric_key = measure['metric']
-                value = measure.get('value', 'N/A')
-                metrics_dict[metric_key] = value
-            
-            return {
-                "success": True,
-                "project": project_name,
-                "duplication": {
-                    "duplicated_lines_density": _format_percentage_metric(
-                        metrics_dict.get('duplicated_lines_density', 'N/A')
-                    ),
-                    "duplicated_lines": metrics_dict.get('duplicated_lines', 'N/A'),
-                    "duplicated_blocks": metrics_dict.get('duplicated_blocks', 'N/A'),
-                    "duplicated_files": metrics_dict.get('duplicated_files', 'N/A')
-                }
-            }
-        except Exception as e:
-            return {
-                "success": False,
-                "error": f"Error al obtener duplicación: {str(e)}"
-            }
-    
-    @mcp.tool()
-    def get_project_complexity_metrics(project_name: str) -> dict:
-        """
-        Obtiene métricas de complejidad de un proyecto.
-        
-        Incluye complejidad ciclomática y cognitiva.
-        """
-        project_key = get_project_key_by_name(project_name)
-        
-        if not project_key:
-            return {
-                "success": False,
-                "error": f"Proyecto '{project_name}' no encontrado en el caché"
-            }
-        
-        try:
-            metrics_keys = [
-                "complexity",
-                "cognitive_complexity"
-            ]
-            
-            measures = sonar.measures.get_component_with_specified_measures(
-                component=project_key,
-                metricKeys=",".join(metrics_keys)
-            )
-            
-            if not measures or 'component' not in measures:
-                return {
-                    "success": False,
-                    "error": "No se pudieron obtener las métricas de complejidad"
-                }
-            
-            metrics_dict = {}
-            for measure in measures['component'].get('measures', []):
-                metric_key = measure['metric']
-                value = measure.get('value', 'N/A')
-                metrics_dict[metric_key] = value
-            
-            return {
-                "success": True,
-                "project": project_name,
-                "complexity": {
-                    "cyclomatic_complexity": metrics_dict.get('complexity', 'N/A'),
-                    "cognitive_complexity": metrics_dict.get('cognitive_complexity', 'N/A')
-                }
-            }
-        except Exception as e:
-            return {
-                "success": False,
-                "error": f"Error al obtener complejidad: {str(e)}"
-            }
-
-
-# Helper functions for project analysis (extracted for complexity reduction)
-def _get_metric_trend(metric_key: str, variation: float) -> str:
-    """Determina la tendencia basada en tipo de métrica."""
-    if metric_key in ['bugs', 'vulnerabilities', 'code_smells', 'duplicated_lines_density']:
-        if variation < 0:
-            return 'improved'
-        elif variation > 0:
-            return 'worsened'
-        else:
-            return 'unchanged'
-    elif metric_key == 'coverage':
-        if variation > 0:
-            return 'improved'
-        elif variation < 0:
-            return 'worsened'
-        else:
-            return 'unchanged'
-    else:
-        return 'changed' if variation != 0 else 'unchanged'
-
-
-def _calculate_hotspot_statistics(hotspots: list) -> tuple:
-    """Calcula estadísticas de hotspots por status y resolución."""
-    status_stats = {}
-    resolution_stats = {}
-    for hotspot in hotspots:
-        status = hotspot['status']
-        status_stats[status] = status_stats.get(status, 0) + 1
-        resolution = hotspot['resolution']
-        if resolution != 'N/A':
-            resolution_stats[resolution] = resolution_stats.get(resolution, 0) + 1
-    return status_stats, resolution_stats
-
-
-def _calculate_severity_statistics(issues: list) -> dict:
-    """Calcula estadísticas de issues por severidad."""
-    severity_stats = {}
-    for issue in issues:
-        severity = issue['severity']
-        severity_stats[severity] = severity_stats.get(severity, 0) + 1
-    return severity_stats
-
-
-def _get_quality_gate_info(project_name: str) -> dict:
-    """Obtiene información del Quality Gate."""
-    try:
-        qg = get_project_quality_gate_status(project_name)
+    if not project_key:
         return {
-            "status": qg.get("quality_gate_status", "N/A"),
-            "passed": qg.get("passed", False)
+            "success": False,
+            "error": f"Proyecto '{project_name}' no encontrado en el caché"
+        }
+    
+    try:
+        # Métricas a obtener
+        metrics_keys = [
+            "ncloc",  # Líneas de código
+            "coverage",  # Cobertura de tests
+            "bugs",  # Bugs
+            "vulnerabilities",  # Vulnerabilidades
+            "code_smells",  # Code smells
+            "sqale_index",  # Deuda técnica en minutos
+            "sqale_rating",  # Rating de mantenibilidad
+            "reliability_rating",  # Rating de fiabilidad
+            "security_rating",  # Rating de seguridad
+            "duplicated_lines_density",  # % líneas duplicadas
+            "complexity"  # Complejidad ciclomática
+        ]
+        
+        measures = sonar.measures.get_component_with_specified_measures(
+            component=project_key,
+            fields="metrics,periods",
+            metricKeys=",".join(metrics_keys)
+        )
+        
+        if not measures or 'component' not in measures:
+            return {
+                "success": False,
+                "error": "No se pudieron obtener las métricas"
+            }
+        
+        # Extraer métricas
+        metrics_dict = {}
+        for measure in measures['component'].get('measures', []):
+            metric_key = measure['metric']
+            value = measure.get('value', 'N/A')
+            metrics_dict[metric_key] = value
+        
+        return {
+            "success": True,
+            "project": project_name,
+            "metrics": {
+                "lines_of_code": metrics_dict.get('ncloc', 'N/A'),
+                "coverage": _format_percentage_metric(
+                    metrics_dict.get('coverage', 'N/A')
+                ),
+                "bugs": metrics_dict.get('bugs', 'N/A'),
+                "vulnerabilities": metrics_dict.get('vulnerabilities', 'N/A'),
+                "code_smells": metrics_dict.get('code_smells', 'N/A'),
+                "technical_debt_minutes": metrics_dict.get('sqale_index', 'N/A'),
+                "maintainability_rating": metrics_dict.get('sqale_rating', 'N/A'),
+                "reliability_rating": metrics_dict.get(
+                    'reliability_rating', 'N/A'
+                ),
+                "security_rating": metrics_dict.get('security_rating', 'N/A'),
+                "duplicated_lines_density": _format_percentage_metric(
+                    metrics_dict.get('duplicated_lines_density', 'N/A')
+                ),
+                "complexity": metrics_dict.get('complexity', 'N/A')
+            }
+        }
+    except Exception as e:
+        return {
+            "success": False,
+            "error": f"Error al obtener métricas: {str(e)}"
+        }
+
+
+def get_project_quality_gate_status(project_name: str) -> dict:
+    """
+    Obtiene el estado del Quality Gate de un proyecto.
+    
+    Indica si el proyecto pasa o falla las validaciones de calidad configuradas.
+    """
+    project_key = get_project_key_by_name(project_name)
+    
+    if not project_key:
+        return {
+            "success": False,
+            "error": f"Proyecto '{project_name}' no encontrado en el caché"
+        }
+    
+    try:
+        qg_status = sonar.get_project_qualitygates_status(projectKey=project_key)
+        
+        if not qg_status:
+            return {
+                "success": False,
+                "error": "No se pudo obtener el estado del Quality Gate"
+            }
+        
+        status = qg_status.get('projectStatus', {}).get('status', 'UNKNOWN')
+        conditions = qg_status.get('projectStatus', {}).get('conditions', [])
+        
+        failed_conditions = []
+        passed_conditions = []
+        
+        for condition in conditions:
+            condition_info = {
+                "metric": condition.get('metricKey', 'N/A'),
+                "operator": condition.get('comparator', 'N/A'),
+                "error_threshold": condition.get('errorThreshold', 'N/A'),
+                "actual_value": condition.get('actualValue', 'N/A'),
+                "status": condition.get('status', 'N/A')
+            }
+            
+            if condition.get('status') == 'ERROR':
+                failed_conditions.append(condition_info)
+            else:
+                passed_conditions.append(condition_info)
+        
+        return {
+            "success": True,
+            "project": project_name,
+            "quality_gate_status": status,
+            "passed": status == 'OK',
+            "failed_conditions": failed_conditions,
+            "passed_conditions": passed_conditions,
+            "total_conditions": len(conditions)
+        }
+    except Exception as e:
+        return {
+            "success": False,
+            "error": f"Error al obtener Quality Gate: {str(e)}"
+        }
+
+
+def get_project_duplication_metrics(project_name: str) -> dict:
+    """
+    Obtiene métricas de duplicación de código de un proyecto.
+    
+    Muestra porcentaje de código duplicado, líneas y bloques duplicados.
+    """
+    project_key = get_project_key_by_name(project_name)
+    
+    if not project_key:
+        return {
+            "success": False,
+            "error": f"Proyecto '{project_name}' no encontrado en el caché"
+        }
+    
+    try:
+        metrics_keys = [
+            "duplicated_lines_density",
+            "duplicated_lines",
+            "duplicated_blocks",
+            "duplicated_files"
+        ]
+        
+        measures = sonar.measures.get_component_with_specified_measures(
+            component=project_key,
+            metricKeys=",".join(metrics_keys)
+        )
+        
+        if not measures or 'component' not in measures:
+            return {
+                "success": False,
+                "error": "No se pudieron obtener las métricas de duplicación"
+            }
+        
+        metrics_dict = {}
+        for measure in measures['component'].get('measures', []):
+            metric_key = measure['metric']
+            value = measure.get('value', 'N/A')
+            metrics_dict[metric_key] = value
+        
+        return {
+            "success": True,
+            "project": project_name,
+            "duplication": {
+                "duplicated_lines_density": _format_percentage_metric(
+                    metrics_dict.get('duplicated_lines_density', 'N/A')
+                ),
+                "duplicated_lines": metrics_dict.get('duplicated_lines', 'N/A'),
+                "duplicated_blocks": metrics_dict.get('duplicated_blocks', 'N/A'),
+                "duplicated_files": metrics_dict.get('duplicated_files', 'N/A')
+            }
+        }
+    except Exception as e:
+        return {
+            "success": False,
+            "error": f"Error al obtener duplicación: {str(e)}"
+        }
+
+
+def get_project_complexity_metrics(project_name: str) -> dict:
+    """
+    Obtiene métricas de complejidad de un proyecto.
+    
+    Incluye complejidad ciclomática y cognitiva.
+    """
+    project_key = get_project_key_by_name(project_name)
+    
+    if not project_key:
+        return {
+            "success": False,
+            "error": f"Proyecto '{project_name}' no encontrado en el caché"
+        }
+    
+    try:
+        metrics_keys = [
+            "complexity",
+            "cognitive_complexity"
+        ]
+        
+        measures = sonar.measures.get_component_with_specified_measures(
+            component=project_key,
+            metricKeys=",".join(metrics_keys)
+        )
+        
+        if not measures or 'component' not in measures:
+            return {
+                "success": False,
+                "error": "No se pudieron obtener las métricas de complejidad"
+            }
+        
+        metrics_dict = {}
+        for measure in measures['component'].get('measures', []):
+            metric_key = measure['metric']
+            value = measure.get('value', 'N/A')
+            metrics_dict[metric_key] = value
+        
+        return {
+            "success": True,
+            "project": project_name,
+            "complexity": {
+                "cyclomatic_complexity": metrics_dict.get('complexity', 'N/A'),
+                "cognitive_complexity": metrics_dict.get('cognitive_complexity', 'N/A')
+            }
+        }
+    except Exception as e:
+        return {
+            "success": False,
+            "error": f"Error al obtener complejidad: {str(e)}"
         }
     except Exception:
         return {"status": "N/A", "passed": False}
