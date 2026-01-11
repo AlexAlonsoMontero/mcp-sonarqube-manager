@@ -4,6 +4,44 @@ from cache import get_project_key_by_name
 from config import sonar
 
 
+def _resolve_single_issue(issue_key: str) -> bool:
+    """Intenta resolver un issue individual. Retorna True si tuvo éxito."""
+    try:
+        sonar.issues.issue_do_transition(
+            issue=issue_key,
+            transition="resolve"
+        )
+        return True
+    except (ValueError, KeyError):
+        return False
+
+
+def _add_comment_safely(issue_key: str, comment: str) -> None:
+    """Intenta añadir un comentario a un issue sin fallar si no se puede."""
+    if not comment or not comment.strip():
+        return
+    
+    try:
+        sonar.add_comment_to_issue(
+            issue=issue_key,
+            text=comment
+        )
+    except (ValueError, KeyError):
+        pass  # No fallar si el comentario no se pudo añadir
+
+
+def _process_bulk_issue(issue_key: str, comment: str, results: dict) -> None:
+    """Procesa la resolución de un issue individual y actualiza los resultados."""
+    if _resolve_single_issue(issue_key):
+        _add_comment_safely(issue_key, comment)
+        results["resolved"].append(issue_key)
+    else:
+        results["failed"].append({
+            "issue_key": issue_key,
+            "error": "Error al resolver"
+        })
+
+
 def _register_severity_filter_tool(mcp: FastMCP):
     """Registra herramienta para filtrar issues por severidad"""
     
@@ -71,7 +109,7 @@ def _register_severity_filter_tool(mcp: FastMCP):
         except (ValueError, KeyError):
             return {
                 "success": False,
-                "error": f"Error al obtener issues",
+                "error": "Error al obtener issues",
                 "issues": [],
                 "total": 0
             }
@@ -142,7 +180,7 @@ def _register_type_filter_tool(mcp: FastMCP):
         except (ValueError, KeyError):
             return {
                 "success": False,
-                "error": f"Error al obtener issues",
+                "error": "Error al obtener issues",
                 "issues": [],
                 "total": 0
             }
@@ -211,7 +249,7 @@ def _register_file_filter_tool(mcp: FastMCP):
         except (ValueError, KeyError):
             return {
                 "success": False,
-                "error": f"Error al buscar issues",
+                "error": "Error al buscar issues",
                 "issues": [],
                 "total": 0
             }
@@ -278,7 +316,7 @@ def _register_details_tool(mcp: FastMCP):
         except (ValueError, KeyError):
             return {
                 "success": False,
-                "error": f"Error al obtener detalles"
+                "error": "Error al obtener detalles"
             }
 
 
@@ -338,7 +376,7 @@ def _register_statistics_tool(mcp: FastMCP):
         except (ValueError, KeyError):
             return {
                 "success": False,
-                "error": f"Error al obtener estadísticas"
+                "error": "Error al obtener estadísticas"
             }
 
 
@@ -381,7 +419,7 @@ def _register_comment_tool(mcp: FastMCP):
         except (ValueError, KeyError):
             return {
                 "success": False,
-                "error": f"Error al añadir comentario"
+                "error": "Error al añadir comentario"
             }
 
 
@@ -424,7 +462,7 @@ def _register_assign_tool(mcp: FastMCP):
         except (ValueError, KeyError):
             return {
                 "success": False,
-                "error": f"Error al asignar issue"
+                "error": "Error al asignar issue"
             }
 
 
@@ -469,7 +507,7 @@ def _register_status_tool(mcp: FastMCP):
         except (ValueError, KeyError):
             return {
                 "success": False,
-                "error": f"Error al cambiar estado"
+                "error": "Error al cambiar estado"
             }
 
 
@@ -483,7 +521,7 @@ def _register_bulk_resolve_tool(mcp: FastMCP):
         
         Acepta una lista de issue keys y opcionalmente un comentario.
         """
-        if not issue_keys or len(issue_keys) == 0:
+        if not issue_keys:
             return {
                 "success": False,
                 "error": "Debe proporcionar al menos un issue key"
@@ -496,29 +534,7 @@ def _register_bulk_resolve_tool(mcp: FastMCP):
         }
         
         for issue_key in issue_keys:
-            try:
-                # Resolver el issue
-                sonar.issues.issue_do_transition(
-                    issue=issue_key,
-                    transition="resolve"
-                )
-                
-                # Añadir comentario si se proporcionó
-                if comment and comment.strip():
-                    try:
-                        sonar.add_comment_to_issue(
-                            issue=issue_key,
-                            text=comment
-                        )
-                    except (ValueError, KeyError):
-                        pass  # No fallar si el comentario no se pudo añadir
-                
-                results["resolved"].append(issue_key)
-            except (ValueError, KeyError):
-                results["failed"].append({
-                    "issue_key": issue_key,
-                    "error": "Error al resolver"
-                })
+            _process_bulk_issue(issue_key, comment, results)
         
         results["total_resolved"] = len(results["resolved"])
         results["total_failed"] = len(results["failed"])
