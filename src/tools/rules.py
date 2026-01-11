@@ -49,10 +49,10 @@ def _register_active_rules_tool(mcp: FastMCP):
                 "total": len(rules_list),
                 "total_available": rules.get('total', len(rules_list))
             }
-        except (ValueError, KeyError):
+        except Exception as e:
             return {
                 "success": False,
-                "error": f"Error al listar reglas"
+                "error": f"Error al listar reglas: {str(e)}"
             }
 
 
@@ -114,10 +114,10 @@ def _register_search_by_language_tool(mcp: FastMCP):
                 "total": len(rules['rules']),
                 "total_available": rules.get('total', len(rules['rules']))
             }
-        except (ValueError, KeyError):
+        except Exception as e:
             return {
                 "success": False,
-                "error": f"Error al buscar reglas"
+                "error": f"Error al buscar reglas: {str(e)}"
             }
 
 
@@ -179,10 +179,10 @@ def _register_rule_detail_tool(mcp: FastMCP):
                     "effort": rule.get('gapDescription', 'N/A')
                 }
             }
-        except (ValueError, KeyError):
+        except Exception as e:
             return {
                 "success": False,
-                "error": f"Error al obtener regla"
+                "error": f"Error al obtener regla: {str(e)}"
             }
 
 

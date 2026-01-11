@@ -3,6 +3,15 @@ from fastmcp import FastMCP
 from config import sonar
 
 
+def _is_language_plugin(plugin_name: str) -> bool:
+    """Determina si un plugin es un analizador de lenguaje"""
+    language_keywords = [
+        'java', 'python', 'javascript', 'typescript', 'go', 'php',
+        'c++', 'c#', 'kotlin', 'ruby', 'swift'
+    ]
+    return any(lang in plugin_name.lower() for lang in language_keywords)
+
+
 def _get_server_info() -> dict:
     """Helper para obtener información básica del servidor"""
     try:
@@ -47,7 +56,7 @@ def register_system_tools(mcp: FastMCP):
                 system_health = sonar.system.get_system_health()
                 health_status = system_health.get('health', 'UNKNOWN')
                 causes = system_health.get('causes', [])
-            except (ValueError, KeyError):
+            except Exception:
                 # Si no está disponible el endpoint, asumimos que está OK si responde
                 health_status = 'GREEN'
                 causes = []
@@ -102,7 +111,9 @@ def register_system_tools(mcp: FastMCP):
                 })
             
             # Agrupar por categoría (lenguajes vs otros)
-            language_plugins = [p for p in plugins_list if any(lang in p['name'].lower() for lang in ['java', 'python', 'javascript', 'typescript', 'go', 'php', 'c++', 'c#', 'kotlin', 'ruby', 'swift'])]
+            language_plugins = [
+                p for p in plugins_list if _is_language_plugin(p['name'])
+            ]
             other_plugins = [p for p in plugins_list if p not in language_plugins]
             
             return {
