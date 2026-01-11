@@ -3,8 +3,8 @@ from fastmcp import FastMCP
 from config import sonar
 
 
-def _register_rule_search_tools(mcp: FastMCP):
-    """Registra herramientas de búsqueda de reglas"""
+def _register_active_rules_tool(mcp: FastMCP):
+    """Registra herramienta para listar reglas activas"""
     
     @mcp.tool()
     def list_active_rules(language: str = "", page_size: int = 50) -> dict:
@@ -49,11 +49,15 @@ def _register_rule_search_tools(mcp: FastMCP):
                 "total": len(rules_list),
                 "total_available": rules.get('total', len(rules_list))
             }
-        except Exception as e:
+        except (ValueError, KeyError):
             return {
                 "success": False,
-                "error": f"Error al listar reglas: {str(e)}"
+                "error": f"Error al listar reglas"
             }
+
+
+def _register_search_by_language_tool(mcp: FastMCP):
+    """Registra herramienta para buscar reglas por lenguaje"""
     
     @mcp.tool()
     def search_rules_by_language(language: str, rule_type: str = "") -> dict:
@@ -110,15 +114,21 @@ def _register_rule_search_tools(mcp: FastMCP):
                 "total": len(rules['rules']),
                 "total_available": rules.get('total', len(rules['rules']))
             }
-        except Exception as e:
+        except (ValueError, KeyError):
             return {
                 "success": False,
-                "error": f"Error al buscar reglas: {str(e)}"
+                "error": f"Error al buscar reglas"
             }
 
 
-def _register_rule_details_tools(mcp: FastMCP):
-    """Registra herramientas de detalles de reglas"""
+def _register_rule_search_tools(mcp: FastMCP):
+    """Registra herramientas de búsqueda de reglas"""
+    _register_active_rules_tool(mcp)
+    _register_search_by_language_tool(mcp)
+
+
+def _register_rule_detail_tool(mcp: FastMCP):
+    """Registra herramienta para obtener detalles de una regla"""
     
     @mcp.tool()
     def get_rule_details(rule_key: str) -> dict:
@@ -169,11 +179,16 @@ def _register_rule_details_tools(mcp: FastMCP):
                     "effort": rule.get('gapDescription', 'N/A')
                 }
             }
-        except Exception as e:
+        except (ValueError, KeyError):
             return {
                 "success": False,
-                "error": f"Error al obtener regla: {str(e)}"
+                "error": f"Error al obtener regla"
             }
+
+
+def _register_rule_details_tools(mcp: FastMCP):
+    """Registra herramientas de detalles de reglas"""
+    _register_rule_detail_tool(mcp)
 
 
 def register_rule_tools(mcp: FastMCP):

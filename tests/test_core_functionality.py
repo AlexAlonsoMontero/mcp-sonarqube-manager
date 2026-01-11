@@ -7,6 +7,7 @@ Tests are organized by tool category and test both success and error cases.
 
 import pytest
 from unittest.mock import patch, MagicMock, Mock
+from math import isclose
 import sys
 import os
 
@@ -210,7 +211,7 @@ class TestBranchToolsFunctionality:
             }
         }
         
-        assert comparison["coverage"]["difference"] == 2.0  # Improvement
+        assert isclose(comparison["coverage"]["difference"], 2.0, rel_tol=1e-9)  # Improvement
         assert comparison["bugs"]["difference"] == -1  # Improvement (fewer bugs)
 
 

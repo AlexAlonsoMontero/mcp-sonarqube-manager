@@ -4,8 +4,8 @@ from cache import get_project_key_by_name
 from config import sonar
 
 
-def _register_issue_listing_tools(mcp: FastMCP):
-    """Registra herramientas de listado y búsqueda de issues"""
+def _register_severity_filter_tool(mcp: FastMCP):
+    """Registra herramienta para filtrar issues por severidad"""
     
     @mcp.tool()
     def list_sonarqube_issues_by_severity(
@@ -68,13 +68,17 @@ def _register_issue_listing_tools(mcp: FastMCP):
                 "issues": output,
                 "total": len(output)
             }
-        except Exception as e:
+        except (ValueError, KeyError):
             return {
                 "success": False,
-                "error": f"Error al obtener issues: {str(e)}",
+                "error": f"Error al obtener issues",
                 "issues": [],
                 "total": 0
             }
+
+
+def _register_type_filter_tool(mcp: FastMCP):
+    """Registra herramienta para filtrar issues por tipo"""
     
     @mcp.tool()
     def list_sonarqube_issues_by_type(
@@ -135,13 +139,17 @@ def _register_issue_listing_tools(mcp: FastMCP):
                 "issues": output,
                 "total": len(output)
             }
-        except Exception as e:
+        except (ValueError, KeyError):
             return {
                 "success": False,
-                "error": f"Error al obtener issues: {str(e)}",
+                "error": f"Error al obtener issues",
                 "issues": [],
                 "total": 0
             }
+
+
+def _register_file_filter_tool(mcp: FastMCP):
+    """Registra herramienta para buscar issues por archivo"""
     
     @mcp.tool()
     def search_issues_by_file(project_name: str, file_path: str) -> dict:
@@ -200,17 +208,24 @@ def _register_issue_listing_tools(mcp: FastMCP):
                 "issues": output,
                 "total": len(output)
             }
-        except Exception as e:
+        except (ValueError, KeyError):
             return {
                 "success": False,
-                "error": f"Error al buscar issues: {str(e)}",
+                "error": f"Error al buscar issues",
                 "issues": [],
                 "total": 0
             }
 
 
-def _register_issue_management_tools(mcp: FastMCP):
-    """Registra herramientas de gestión de issues"""
+def _register_issue_listing_tools(mcp: FastMCP):
+    """Registra herramientas de listado y búsqueda de issues"""
+    _register_severity_filter_tool(mcp)
+    _register_type_filter_tool(mcp)
+    _register_file_filter_tool(mcp)
+
+
+def _register_details_tool(mcp: FastMCP):
+    """Registra herramienta para obtener detalles de un issue"""
     
     @mcp.tool()
     def get_sonarqube_issue_details(issue_key: str) -> dict:
@@ -260,11 +275,15 @@ def _register_issue_management_tools(mcp: FastMCP):
                 "success": False,
                 "error": "Respuesta inesperada de la API"
             }
-        except Exception as e:
+        except (ValueError, KeyError):
             return {
                 "success": False,
-                "error": f"Error al obtener detalles: {str(e)}"
+                "error": f"Error al obtener detalles"
             }
+
+
+def _register_statistics_tool(mcp: FastMCP):
+    """Registra herramienta para obtener estadísticas de issues"""
     
     @mcp.tool()
     def get_sonarqube_issues_statistics(project_name: str) -> dict:
@@ -316,11 +335,15 @@ def _register_issue_management_tools(mcp: FastMCP):
                 "total_issues": len(issues_list),
                 "statistics": stats
             }
-        except Exception as e:
+        except (ValueError, KeyError):
             return {
                 "success": False,
-                "error": f"Error al obtener estadísticas: {str(e)}"
+                "error": f"Error al obtener estadísticas"
             }
+
+
+def _register_comment_tool(mcp: FastMCP):
+    """Registra herramienta para añadir comentarios a issues"""
     
     @mcp.tool()
     def add_comment_to_issue(issue_key: str, comment: str) -> dict:
@@ -355,11 +378,15 @@ def _register_issue_management_tools(mcp: FastMCP):
                 "issue_key": issue_key,
                 "comment_text": comment[:100] + "..." if len(comment) > 100 else comment
             }
-        except Exception as e:
+        except (ValueError, KeyError):
             return {
                 "success": False,
-                "error": f"Error al añadir comentario: {str(e)}"
+                "error": f"Error al añadir comentario"
             }
+
+
+def _register_assign_tool(mcp: FastMCP):
+    """Registra herramienta para asignar issues a usuarios"""
     
     @mcp.tool()
     def assign_issue_to_user(issue_key: str, assignee: str) -> dict:
@@ -394,11 +421,15 @@ def _register_issue_management_tools(mcp: FastMCP):
                 "issue_key": issue_key,
                 "assignee": assignee
             }
-        except Exception as e:
+        except (ValueError, KeyError):
             return {
                 "success": False,
-                "error": f"Error al asignar issue: {str(e)}"
+                "error": f"Error al asignar issue"
             }
+
+
+def _register_status_tool(mcp: FastMCP):
+    """Registra herramienta para cambiar estado de issues"""
     
     @mcp.tool()
     def change_sonarqube_issue_status(
@@ -435,11 +466,15 @@ def _register_issue_management_tools(mcp: FastMCP):
                 "issue_key": issue_key,
                 "transition": transition_lower
             }
-        except Exception as e:
+        except (ValueError, KeyError):
             return {
                 "success": False,
-                "error": f"Error al cambiar estado: {str(e)}"
+                "error": f"Error al cambiar estado"
             }
+
+
+def _register_bulk_resolve_tool(mcp: FastMCP):
+    """Registra herramienta para resolver múltiples issues"""
     
     @mcp.tool()
     def bulk_resolve_issues(issue_keys: list, comment: str = "") -> dict:
@@ -479,10 +514,10 @@ def _register_issue_management_tools(mcp: FastMCP):
                         pass  # No fallar si el comentario no se pudo añadir
                 
                 results["resolved"].append(issue_key)
-            except Exception as e:
+            except (ValueError, KeyError):
                 results["failed"].append({
                     "issue_key": issue_key,
-                    "error": str(e)
+                    "error": "Error al resolver"
                 })
         
         results["total_resolved"] = len(results["resolved"])
@@ -492,6 +527,16 @@ def _register_issue_management_tools(mcp: FastMCP):
             results["success"] = False
         
         return results
+
+
+def _register_issue_management_tools(mcp: FastMCP):
+    """Registra herramientas de gestión de issues"""
+    _register_details_tool(mcp)
+    _register_statistics_tool(mcp)
+    _register_comment_tool(mcp)
+    _register_assign_tool(mcp)
+    _register_status_tool(mcp)
+    _register_bulk_resolve_tool(mcp)
 
 
 def register_issue_tools(mcp: FastMCP):

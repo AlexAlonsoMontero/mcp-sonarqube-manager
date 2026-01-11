@@ -14,30 +14,30 @@ class HotspotsAPI:
         self.base_url = client.base_url
         self.session = client.session
     
-    def search_hotspots(self, projectKey=None, hotspots=None, status=None, resolution=None,
-                       onlyMine=False, assignee=None, sinceLeakPeriod=False, p=1, ps=100):
+    def search_hotspots(self, project_key=None, hotspots=None, status=None, resolution=None,
+                       only_mine=False, assignee=None, since_leak_period=False, p=1, ps=100):
         """
         Busca Security Hotspots en un proyecto.
         
-        :param projectKey: Clave del proyecto
+        :param project_key: Clave del proyecto
         :param hotspots: Lista de keys de hotspots específicos
         :param status: Estado del hotspot (TO_REVIEW, REVIEWED, etc.)
         :param resolution: Resolución (FIXED, SAFE, etc.)
-        :param onlyMine: Solo hotspots asignados al usuario actual
+        :param only_mine: Solo hotspots asignados al usuario actual
         :param assignee: Login del usuario asignado
-        :param sinceLeakPeriod: Solo desde el período de leak
+        :param since_leak_period: Solo desde el período de leak
         :param p: Número de página
         :param ps: Tamaño de página
         """
         params = {
             'p': p,
             'ps': ps,
-            'onlyMine': 'true' if onlyMine else 'false',
-            'sinceLeakPeriod': 'true' if sinceLeakPeriod else 'false'
+            'onlyMine': 'true' if only_mine else 'false',
+            'sinceLeakPeriod': 'true' if since_leak_period else 'false'
         }
         
-        if projectKey:
-            params['projectKey'] = projectKey
+        if project_key:
+            params['projectKey'] = project_key
         if hotspots:
             if isinstance(hotspots, list):
                 params['hotspots'] = ','.join(hotspots)
@@ -161,16 +161,16 @@ class ExtendedSonarQubeClient(SonarQubeClient):
         response = self.session.get(url, params=params)
         return response.json()
     
-    def get_project_qualitygates_status(self, projectKey):
+    def get_project_qualitygates_status(self, project_key):
         """
         Obtiene el estado del Quality Gate de un proyecto.
         
-        :param projectKey: Clave del proyecto
+        :param project_key: Clave del proyecto
         :return: Diccionario con estado del Quality Gate
         """
         url = f"{self.base_url}/api/qualitygates/project_status"
         params = {
-            'projectKey': projectKey
+            'projectKey': project_key
         }
         
         response = self.session.get(url, params=params)

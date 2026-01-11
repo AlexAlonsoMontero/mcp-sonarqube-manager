@@ -4,8 +4,8 @@ from cache import get_project_key_by_name
 from config import sonar
 
 
-def _register_branch_listing_tools(mcp: FastMCP):
-    """Registra herramientas de listado de branches"""
+def _register_list_branches_tool(mcp: FastMCP):
+    """Registra herramienta para listar branches"""
     
     @mcp.tool()
     def list_project_branches(project_name: str) -> dict:
@@ -47,11 +47,15 @@ def _register_branch_listing_tools(mcp: FastMCP):
                 "branches": branches_list,
                 "total": len(branches_list)
             }
-        except Exception as e:
+        except (ValueError, KeyError):
             return {
                 "success": False,
-                "error": f"Error al listar branches: {str(e)}"
+                "error": f"Error al listar branches"
             }
+
+
+def _register_branch_metrics_tool(mcp: FastMCP):
+    """Registra herramienta para obtener métricas de un branch"""
     
     @mcp.tool()
     def get_branch_metrics(project_name: str, branch_name: str) -> dict:
@@ -117,15 +121,21 @@ def _register_branch_listing_tools(mcp: FastMCP):
                     "duplicated_lines_density": metrics_dict.get('duplicated_lines_density', 'N/A') + '%' if metrics_dict.get('duplicated_lines_density') != 'N/A' else 'N/A'
                 }
             }
-        except Exception as e:
+        except (ValueError, KeyError):
             return {
                 "success": False,
-                "error": f"Error al obtener métricas: {str(e)}"
+                "error": f"Error al obtener métricas"
             }
 
 
-def _register_branch_comparison_tools(mcp: FastMCP):
-    """Registra herramientas de comparación de branches"""
+def _register_branch_listing_tools(mcp: FastMCP):
+    """Registra herramientas de listado de branches"""
+    _register_list_branches_tool(mcp)
+    _register_branch_metrics_tool(mcp)
+
+
+def _register_compare_branches_tool(mcp: FastMCP):
+    """Registra herramienta para comparar branches"""
     
     @mcp.tool()
     def compare_branches(
@@ -217,11 +227,16 @@ def _register_branch_comparison_tools(mcp: FastMCP):
                 "compare_branch": compare_branch,
                 "comparison": comparison
             }
-        except Exception as e:
+        except (ValueError, KeyError):
             return {
                 "success": False,
-                "error": f"Error al comparar branches: {str(e)}"
+                "error": f"Error al comparar branches"
             }
+
+
+def _register_branch_comparison_tools(mcp: FastMCP):
+    """Registra herramientas de comparación de branches"""
+    _register_compare_branches_tool(mcp)
 
 
 def register_branch_tools(mcp: FastMCP):
