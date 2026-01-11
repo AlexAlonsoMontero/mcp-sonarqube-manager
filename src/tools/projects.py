@@ -315,8 +315,6 @@ def get_project_complexity_metrics(project_name: str) -> dict:
             "success": False,
             "error": f"Error al obtener complejidad: {str(e)}"
         }
-    except Exception:
-        return {"status": "N/A", "passed": False}
 
 
 def _get_metrics_info(project_name: str) -> dict:
