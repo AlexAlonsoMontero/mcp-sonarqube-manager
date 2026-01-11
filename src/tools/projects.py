@@ -352,386 +352,397 @@ def _get_issues_summary_info(project_key: str) -> dict:
 
 def _register_project_analysis_tools(mcp: FastMCP):
     """Registra herramientas de análisis de proyectos"""
+    mcp.tool()(get_project_details)
+    mcp.tool()(get_project_analysis_history)
+    mcp.tool()(compare_project_metrics_with_previous)
+    mcp.tool()(get_project_summary_report)
+    mcp.tool()(get_project_security_issues)
+    mcp.tool()(get_project_security_hotspots)
+
+
+def get_project_details(project_name: str) -> dict:
+    """
+    Obtiene detalles completos de un proyecto.
     
-    @mcp.tool()
-    def get_project_details(project_name: str) -> dict:
-        """
-        Obtiene detalles completos de un proyecto.
+    Incluye información general, última análisis, lenguaje principal, tags, etc.
+    """
+    project_key = get_project_key_by_name(project_name)
+    
+    if not project_key:
+        return {
+            "success": False,
+            "error": f"Proyecto '{project_name}' no encontrado en el caché"
+        }
+    
+    try:
+        # Buscar el proyecto
+        projects = sonar.projects.search_projects()
         
-        Incluye información general, última análisis, lenguaje principal, tags, etc.
-        """
-        project_key = get_project_key_by_name(project_name)
+        if isinstance(projects, dict) and 'components' in projects:
+            projects_list = projects['components']
+        else:
+            projects_list = []
         
-        if not project_key:
+        project_info = None
+        for p in projects_list:
+            if p['key'] == project_key:
+                project_info = p
+                break
+        
+        if not project_info:
             return {
                 "success": False,
-                "error": f"Proyecto '{project_name}' no encontrado en el caché"
+                "error": f"No se encontraron detalles para el proyecto '{project_name}'"
             }
         
+        # Obtener análisis adicional
         try:
-            # Buscar el proyecto
-            projects = sonar.projects.search_projects()
-            
-            if isinstance(projects, dict) and 'components' in projects:
-                projects_list = projects['components']
-            else:
-                projects_list = []
-            
-            project_info = None
-            for p in projects_list:
-                if p['key'] == project_key:
-                    project_info = p
-                    break
-            
-            if not project_info:
-                return {
-                    "success": False,
-                    "error": f"No se encontraron detalles para el proyecto '{project_name}'"
-                }
-            
-            # Obtener análisis adicional
-            try:
-                analyses = sonar.project_analyses.search_project_analyses_and_events(project=project_key)
-                last_analysis = None
-                if isinstance(analyses, dict) and 'analyses' in analyses and analyses['analyses']:
-                    last_analysis = analyses['analyses'][0].get('date', 'N/A')
-            except Exception:
-                last_analysis = 'N/A'
-            
-            return {
-                "success": True,
-                "project": {
-                    "name": project_info.get('name', 'N/A'),
-                    "key": project_info.get('key', 'N/A'),
-                    "qualifier": project_info.get('qualifier', 'N/A'),
-                    "visibility": project_info.get('visibility', 'N/A'),
-                    "last_analysis_date": last_analysis,
-                    "revision": project_info.get('revision', 'N/A'),
-                    "tags": project_info.get('tags', [])
-                }
-            }
-        except Exception as e:
-            return {
-                "success": False,
-                "error": f"Error al obtener detalles: {str(e)}"
-            }
-    
-    @mcp.tool()
-    def get_project_analysis_history(project_name: str, page_size: int = 10) -> dict:
-        """
-        Obtiene el historial de análisis de un proyecto.
+            analyses = sonar.project_analyses.search_project_analyses_and_events(project=project_key)
+            last_analysis = None
+            if isinstance(analyses, dict) and 'analyses' in analyses and analyses['analyses']:
+                last_analysis = analyses['analyses'][0].get('date', 'N/A')
+        except Exception:
+            last_analysis = 'N/A'
         
-        Muestra las fechas y eventos de los últimos análisis realizados.
-        """
-        project_key = get_project_key_by_name(project_name)
-        
-        if not project_key:
-            return {
-                "success": False,
-                "error": f"Proyecto '{project_name}' no encontrado en el caché"
-            }
-        
-        try:
-            analyses = sonar.project_analyses.search_project_analyses_and_events(
-                project=project_key,
-                ps=page_size
-            )
-            
-            if not analyses or 'analyses' not in analyses:
-                return {
-                    "success": False,
-                    "error": "No se pudo obtener el historial de análisis"
-                }
-            
-            analyses_list = []
-            for analysis in analyses['analyses']:
-                analyses_list.append({
-                    "key": analysis.get('key', 'N/A'),
-                    "date": analysis.get('date', 'N/A'),
-                    "project_version": analysis.get('projectVersion', 'N/A'),
-                    "events": [event.get('name', 'N/A') for event in analysis.get('events', [])]
-                })
-            
-            return {
-                "success": True,
-                "project": project_name,
-                "analyses": analyses_list,
-                "total": len(analyses_list)
-            }
-        except Exception as e:
-            return {
-                "success": False,
-                "error": f"Error al obtener historial: {str(e)}"
-            }
-    
-    @mcp.tool()
-    def compare_project_metrics_with_previous(project_name: str) -> dict:
-        """
-        Compara las métricas actuales con análisis anteriores.
-        
-        Muestra la evolución de bugs, vulnerabilities, code smells, coverage, etc.
-        Utiliza project_analyses para obtener datos históricos de análisis previos.
-        """
-        project_key = get_project_key_by_name(project_name)
-        
-        if not project_key:
-            return {
-                "success": False,
-                "error": f"Proyecto '{project_name}' no encontrado en el caché"
-            }
-        
-        try:
-            metrics_keys = [
-                "bugs",
-                "vulnerabilities",
-                "code_smells",
-                "coverage",
-                "duplicated_lines_density",
-                "sqale_index",  # Deuda técnica
-                "ncloc"  # Líneas de código
-            ]
-            
-            # Obtener métricas actuales
-            current_measures = sonar.measures.get_component_with_specified_measures(
-                component=project_key,
-                metricKeys=",".join(metrics_keys)
-            )
-            
-            if not current_measures or 'component' not in current_measures:
-                return {
-                    "success": False,
-                    "error": "No se pudieron obtener las métricas actuales"
-                }
-            
-            # Obtener histórico de análisis (últimos 10)
-            analyses = sonar.project_analyses.search_project_analyses_and_events(
-                project=project_key,
-                ps=10  # Obtener últimos 10 análisis
-            )
-            
-            if not isinstance(analyses, dict) or 'analyses' not in analyses:
-                analyses_list = []
-            else:
-                analyses_list = analyses.get('analyses', [])
-            
-            # Procesar métricas actuales
-            current_metrics = {}
-            for measure in current_measures['component'].get('measures', []):
-                metric_key = measure['metric']
-                current_metrics[metric_key] = measure.get('value', 'N/A')
-            
-            # Obtener métricas del análisis anterior más reciente
-            previous_metrics = {}
-            if len(analyses_list) > 1:  # Si hay al menos 2 análisis
-                try:
-                    previous_measures = sonar.measures.get_component_with_specified_measures(
-                        component=project_key,
-                        metricKeys=",".join(metrics_keys)
-                    )
-                    if previous_measures and 'component' in previous_measures:
-                        for measure in previous_measures['component'].get('measures', []):
-                            metric_key = measure['metric']
-                            previous_metrics[metric_key] = measure.get('value', 'N/A')
-                except Exception:
-                    # Si no se puede obtener del análisis específico, usamos None
-                    pass
-            
-            # Construir comparación
-            comparison = {}
-            for metric_key, current_value in current_metrics.items():
-                previous_value = previous_metrics.get(metric_key, 'N/A')
-                variation = 'N/A'
-                trend = 'no_data'
-                
-                if previous_value != 'N/A' and current_value != 'N/A':
-                    try:
-                        curr_float = float(current_value)
-                        prev_float = float(previous_value)
-                        variation = round(curr_float - prev_float, 2)
-                        
-                        trend = _get_metric_trend(metric_key, variation)
-                    except Exception:
-                        variation = 'N/A'
-                elif previous_value == 'N/A':
-                    trend = 'first_analysis'
-                
-                comparison[metric_key] = {
-                    "current": current_value,
-                    "previous": previous_value,
-                    "variation": variation,
-                    "trend": trend
-                }
-            
-            # Información adicional del análisis
-            analysis_info = {
-                "current_analysis": analyses_list[0]['date'] if analyses_list else 'N/A',
-                "previous_analysis": analyses_list[1]['date'] if len(analyses_list) > 1 else 'N/A',
-                "total_analyses": len(analyses_list)
-            }
-            
-            return {
-                "success": True,
-                "project": project_name,
-                "comparison": comparison,
-                "analysis_info": analysis_info,
-                "note": "Comparación con el análisis inmediatamente anterior"
-            }
-        except Exception as e:
-            return {
-                "success": False,
-                "error": f"Error al comparar métricas: {str(e)}"
-            }
-    
-    @mcp.tool()
-    def get_project_summary_report(project_name: str) -> dict:
-        """
-        Genera un reporte completo del proyecto.
-        
-        Incluye métricas principales, Quality Gate, issues, y duplicaciones.
-        """
-        project_key = get_project_key_by_name(project_name)
-        
-        if not project_key:
-            return {
-                "success": False,
-                "error": f"Proyecto '{project_name}' no encontrado en el caché"
-            }
-        
-        report = {
+        return {
             "success": True,
-            "project": project_name
+            "project": {
+                "name": project_info.get('name', 'N/A'),
+                "key": project_info.get('key', 'N/A'),
+                "qualifier": project_info.get('qualifier', 'N/A'),
+                "visibility": project_info.get('visibility', 'N/A'),
+                "last_analysis_date": last_analysis,
+                "revision": project_info.get('revision', 'N/A'),
+                "tags": project_info.get('tags', [])
+            }
+        }
+    except Exception as e:
+        return {
+            "success": False,
+            "error": f"Error al obtener detalles: {str(e)}"
+        }
+
+
+def get_project_analysis_history(project_name: str, page_size: int = 10) -> dict:
+    """
+    Obtiene el historial de análisis de un proyecto.
+    
+    Muestra las fechas y eventos de los últimos análisis realizados.
+    """
+    project_key = get_project_key_by_name(project_name)
+    
+    if not project_key:
+        return {
+            "success": False,
+            "error": f"Proyecto '{project_name}' no encontrado en el caché"
+        }
+    
+    try:
+        analyses = sonar.project_analyses.search_project_analyses_and_events(
+            project=project_key,
+            ps=page_size
+        )
+        
+        if not analyses or 'analyses' not in analyses:
+            return {
+                "success": False,
+                "error": "No se pudo obtener el historial de análisis"
+            }
+        
+        analyses_list = []
+        for analysis in analyses['analyses']:
+            analyses_list.append({
+                "key": analysis.get('key', 'N/A'),
+                "date": analysis.get('date', 'N/A'),
+                "project_version": analysis.get('projectVersion', 'N/A'),
+                "events": [event.get('name', 'N/A') for event in analysis.get('events', [])]
+            })
+        
+        return {
+            "success": True,
+            "project": project_name,
+            "analyses": analyses_list,
+            "total": len(analyses_list)
+        }
+    except Exception as e:
+        return {
+            "success": False,
+            "error": f"Error al obtener historial: {str(e)}"
+        }
+
+
+def compare_project_metrics_with_previous(project_name: str) -> dict:
+    """
+    Compara las métricas actuales con análisis anteriores.
+    
+    Muestra la evolución de bugs, vulnerabilities, code smells, coverage, etc.
+    Utiliza project_analyses para obtener datos históricos de análisis previos.
+    """
+    project_key = get_project_key_by_name(project_name)
+    
+    if not project_key:
+        return {
+            "success": False,
+            "error": f"Proyecto '{project_name}' no encontrado en el caché"
+        }
+    
+    try:
+        metrics_keys = [
+            "bugs",
+            "vulnerabilities",
+            "code_smells",
+            "coverage",
+            "duplicated_lines_density",
+            "sqale_index",  # Deuda técnica
+            "ncloc"  # Líneas de código
+        ]
+        
+        # Obtener métricas actuales
+        current_measures = sonar.measures.get_component_with_specified_measures(
+            component=project_key,
+            metricKeys=",".join(metrics_keys)
+        )
+        
+        if not current_measures or 'component' not in current_measures:
+            return {
+                "success": False,
+                "error": "No se pudieron obtener las métricas actuales"
+            }
+        
+        # Obtener histórico de análisis (últimos 10)
+        analyses = sonar.project_analyses.search_project_analyses_and_events(
+            project=project_key,
+            ps=10  # Obtener últimos 10 análisis
+        )
+        
+        if not isinstance(analyses, dict) or 'analyses' not in analyses:
+            analyses_list = []
+        else:
+            analyses_list = analyses.get('analyses', [])
+        
+        # Procesar métricas actuales
+        current_metrics = {}
+        for measure in current_measures['component'].get('measures', []):
+            metric_key = measure['metric']
+            current_metrics[metric_key] = measure.get('value', 'N/A')
+        
+        # Obtener métricas del análisis anterior más reciente
+        previous_metrics = {}
+        if len(analyses_list) > 1:  # Si hay al menos 2 análisis
+            try:
+                previous_measures = sonar.measures.get_component_with_specified_measures(
+                    component=project_key,
+                    metricKeys=",".join(metrics_keys)
+                )
+                if previous_measures and 'component' in previous_measures:
+                    for measure in previous_measures['component'].get('measures', []):
+                        metric_key = measure['metric']
+                        previous_metrics[metric_key] = measure.get('value', 'N/A')
+            except Exception:
+                # Si no se puede obtener del análisis específico, usamos None
+                pass
+        
+        # Construir comparación
+        comparison = _build_metrics_comparison(current_metrics, previous_metrics)
+        
+        # Información adicional del análisis
+        analysis_info = {
+            "current_analysis": analyses_list[0]['date'] if analyses_list else 'N/A',
+            "previous_analysis": analyses_list[1]['date'] if len(analyses_list) > 1 else 'N/A',
+            "total_analyses": len(analyses_list)
         }
         
-        # Obtener Quality Gate
-        report["quality_gate"] = _get_quality_gate_info(project_name)
+        return {
+            "success": True,
+            "project": project_name,
+            "comparison": comparison,
+            "analysis_info": analysis_info,
+            "note": "Comparación con el análisis inmediatamente anterior"
+        }
+    except Exception as e:
+        return {
+            "success": False,
+            "error": f"Error al comparar métricas: {str(e)}"
+        }
+
+
+def _build_metrics_comparison(current_metrics: dict, previous_metrics: dict) -> dict:
+    """Construye comparación de métricas entre análisis."""
+    comparison = {}
+    for metric_key, current_value in current_metrics.items():
+        previous_value = previous_metrics.get(metric_key, 'N/A')
+        variation = 'N/A'
+        trend = 'no_data'
         
-        # Obtener métricas principales
-        report["metrics"] = _get_metrics_info(project_name)
+        if previous_value != 'N/A' and current_value != 'N/A':
+            try:
+                curr_float = float(current_value)
+                prev_float = float(previous_value)
+                variation = round(curr_float - prev_float, 2)
+                trend = _get_metric_trend(metric_key, variation)
+            except Exception:
+                variation = 'N/A'
+        elif previous_value == 'N/A':
+            trend = 'first_analysis'
         
-        # Obtener estadísticas de issues
-        report["issues_summary"] = _get_issues_summary_info(project_key)
-        
-        return report
+        comparison[metric_key] = {
+            "current": current_value,
+            "previous": previous_value,
+            "variation": variation,
+            "trend": trend
+        }
+    return comparison
+
+
+def get_project_summary_report(project_name: str) -> dict:
+    """
+    Genera un reporte completo del proyecto.
     
-    @mcp.tool()
-    def get_project_security_issues(project_name: str) -> dict:
-        """
-        Obtiene los issues de seguridad de un proyecto (Vulnerabilities).
-        
-        Lista los problemas de seguridad confirmados que requieren acción inmediata.
-        """
-        project_key = get_project_key_by_name(project_name)
-        
-        if not project_key:
-            return {
-                "success": False,
-                "error": f"Proyecto '{project_name}' no encontrado en el caché"
-            }
-        
-        try:
-            # Buscar vulnerabilities (issues de seguridad)
-            issues = sonar.issues.search_issues(
-                componentKeys=project_key,
-                types=['VULNERABILITY']
-            )
-            
-            if isinstance(issues, dict) and 'issues' in issues:
-                issues_list = issues['issues']
-            else:
-                issues_list = []
-            
-            output = []
-            for issue in issues_list:
-                output.append({
-                    "key": issue.get('key', 'N/A'),
-                    "component": issue.get('component', 'N/A'),
-                    "message": issue.get('message', 'N/A'),
-                    "severity": issue.get('severity', 'N/A'),
-                    "status": issue.get('status', 'N/A'),
-                    "type": issue.get('type', 'N/A'),
-                    "line": issue.get('line', 'N/A'),
-                    "rule": issue.get('rule', 'N/A'),
-                    "effort": issue.get('effort', 'N/A')
-                })
-            
-            # Estadísticas adicionales
-            severity_stats = _calculate_severity_statistics(output)
-            
-            return {
-                "success": True,
-                "project": project_name,
-                "security_issues": output,
-                "total": len(output),
-                "by_severity": severity_stats,
-                "note": "Security Vulnerabilities requieren acción inmediata"
-            }
-        except Exception as e:
-            return {
-                "success": False,
-                "error": f"Error al obtener security issues: {str(e)}"
-            }
+    Incluye métricas principales, Quality Gate, issues, y duplicaciones.
+    """
+    project_key = get_project_key_by_name(project_name)
     
-    @mcp.tool()
-    def get_project_security_hotspots(project_name: str) -> dict:
-        """
-        Obtiene los Security Hotspots de un proyecto.
+    if not project_key:
+        return {
+            "success": False,
+            "error": f"Proyecto '{project_name}' no encontrado en el caché"
+        }
+    
+    report = {
+        "success": True,
+        "project": project_name
+    }
+    
+    # Obtener Quality Gate
+    report["quality_gate"] = _get_quality_gate_info(project_name)
+    
+    # Obtener métricas principales
+    report["metrics"] = _get_metrics_info(project_name)
+    
+    # Obtener estadísticas de issues
+    report["issues_summary"] = _get_issues_summary_info(project_key)
+    
+    return report
+
+
+def get_project_security_issues(project_name: str) -> dict:
+    """
+    Obtiene los issues de seguridad de un proyecto (Vulnerabilities).
+    
+    Lista los problemas de seguridad confirmados que requieren acción inmediata.
+    """
+    project_key = get_project_key_by_name(project_name)
+    
+    if not project_key:
+        return {
+            "success": False,
+            "error": f"Proyecto '{project_name}' no encontrado en el caché"
+        }
+    
+    try:
+        # Buscar vulnerabilities (issues de seguridad)
+        issues = sonar.issues.search_issues(
+            componentKeys=project_key,
+            types=['VULNERABILITY']
+        )
         
-        Security Hotspots son puntos de código que requieren revisión manual de seguridad,
-        a diferencia de Vulnerabilities que son problemas confirmados.
-        """
-        project_key = get_project_key_by_name(project_name)
+        if isinstance(issues, dict) and 'issues' in issues:
+            issues_list = issues['issues']
+        else:
+            issues_list = []
         
-        if not project_key:
-            return {
-                "success": False,
-                "error": f"Proyecto '{project_name}' no encontrado en el caché"
-            }
+        output = []
+        for issue in issues_list:
+            output.append({
+                "key": issue.get('key', 'N/A'),
+                "component": issue.get('component', 'N/A'),
+                "message": issue.get('message', 'N/A'),
+                "severity": issue.get('severity', 'N/A'),
+                "status": issue.get('status', 'N/A'),
+                "type": issue.get('type', 'N/A'),
+                "line": issue.get('line', 'N/A'),
+                "rule": issue.get('rule', 'N/A'),
+                "effort": issue.get('effort', 'N/A')
+            })
         
-        try:
-            # Buscar hotspots del proyecto
-            hotspots_response = sonar.hotspots.search_hotspots(
-                projectKey=project_key,
-                ps=500  # Obtener hasta 500 hotspots
-            )
-            
-            if isinstance(hotspots_response, dict) and 'hotspots' in hotspots_response:
-                hotspots_list = hotspots_response['hotspots']
-            else:
-                hotspots_list = []
-            
-            output = []
-            for hotspot in hotspots_list:
-                output.append({
-                    "key": hotspot.get('key', 'N/A'),
-                    "component": hotspot.get('component', 'N/A'),
-                    "message": hotspot.get('message', 'N/A'),
-                    "status": hotspot.get('status', 'N/A'),
-                    "resolution": hotspot.get('resolution', 'N/A'),
-                    "line": hotspot.get('line', 'N/A'),
-                    "rule": hotspot.get('rule', 'N/A'),
-                    "vulnerabilityProbability": hotspot.get('vulnerabilityProbability', 'N/A'),
-                    "creationDate": hotspot.get('creationDate', 'N/A'),
-                    "updateDate": hotspot.get('updateDate', 'N/A'),
-                    "assignee": hotspot.get('assignee', 'N/A')
-                })
-            
-            # Estadísticas adicionales
-            status_stats, resolution_stats = _calculate_hotspot_statistics(output)
-            
-            return {
-                "success": True,
-                "project": project_name,
-                "security_hotspots": output,
-                "total": len(output),
-                "by_status": status_stats,
-                "by_resolution": resolution_stats if resolution_stats else None,
-                "note": "Security Hotspots requieren revisión manual"
-            }
-        except Exception as e:
-            return {
-                "success": False,
-                "error": f"Error al obtener security hotspots: {str(e)}"
-            }
+        # Estadísticas adicionales
+        severity_stats = _calculate_severity_statistics(output)
+        
+        return {
+            "success": True,
+            "project": project_name,
+            "security_issues": output,
+            "total": len(output),
+            "by_severity": severity_stats,
+            "note": "Security Vulnerabilities requieren acción inmediata"
+        }
+    except Exception as e:
+        return {
+            "success": False,
+            "error": f"Error al obtener security issues: {str(e)}"
+        }
+
+
+def get_project_security_hotspots(project_name: str) -> dict:
+    """
+    Obtiene los Security Hotspots de un proyecto.
+    
+    Security Hotspots son puntos de código que requieren revisión manual de seguridad,
+    a diferencia de Vulnerabilities que son problemas confirmados.
+    """
+    project_key = get_project_key_by_name(project_name)
+    
+    if not project_key:
+        return {
+            "success": False,
+            "error": f"Proyecto '{project_name}' no encontrado en el caché"
+        }
+    
+    try:
+        # Buscar hotspots del proyecto
+        hotspots_response = sonar.hotspots.search_hotspots(
+            projectKey=project_key,
+            ps=500  # Obtener hasta 500 hotspots
+        )
+        
+        if isinstance(hotspots_response, dict) and 'hotspots' in hotspots_response:
+            hotspots_list = hotspots_response['hotspots']
+        else:
+            hotspots_list = []
+        
+        output = []
+        for hotspot in hotspots_list:
+            output.append({
+                "key": hotspot.get('key', 'N/A'),
+                "component": hotspot.get('component', 'N/A'),
+                "message": hotspot.get('message', 'N/A'),
+                "status": hotspot.get('status', 'N/A'),
+                "resolution": hotspot.get('resolution', 'N/A'),
+                "line": hotspot.get('line', 'N/A'),
+                "rule": hotspot.get('rule', 'N/A'),
+                "vulnerabilityProbability": hotspot.get('vulnerabilityProbability', 'N/A'),
+                "creationDate": hotspot.get('creationDate', 'N/A'),
+                "updateDate": hotspot.get('updateDate', 'N/A'),
+                "assignee": hotspot.get('assignee', 'N/A')
+            })
+        
+        # Estadísticas adicionales
+        status_stats, resolution_stats = _calculate_hotspot_statistics(output)
+        
+        return {
+            "success": True,
+            "project": project_name,
+            "security_hotspots": output,
+            "total": len(output),
+            "by_status": status_stats,
+            "by_resolution": resolution_stats if resolution_stats else None,
+            "note": "Security Hotspots requieren revisión manual"
+        }
+    except Exception as e:
+        return {
+            "success": False,
+            "error": f"Error al obtener security hotspots: {str(e)}"
+        }
 
 
 def register_project_tools(mcp: FastMCP):
