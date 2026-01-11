@@ -5,6 +5,13 @@ import cache
 from config import sonar
 
 
+def _format_percentage_metric(value) -> str:
+    """Formatea un valor con símbolo de porcentaje si es válido."""
+    if value and value != 'N/A':
+        return f"{value}%"
+    return 'N/A'
+
+
 def _register_project_listing_tools(mcp: FastMCP):
     """Registra herramientas de listado y búsqueda de proyectos"""
     
@@ -112,15 +119,21 @@ def _register_project_metrics_tools(mcp: FastMCP):
                 "project": project_name,
                 "metrics": {
                     "lines_of_code": metrics_dict.get('ncloc', 'N/A'),
-                    "coverage": metrics_dict.get('coverage', 'N/A') + '%' if metrics_dict.get('coverage') != 'N/A' else 'N/A',
+                    "coverage": _format_percentage_metric(
+                        metrics_dict.get('coverage', 'N/A')
+                    ),
                     "bugs": metrics_dict.get('bugs', 'N/A'),
                     "vulnerabilities": metrics_dict.get('vulnerabilities', 'N/A'),
                     "code_smells": metrics_dict.get('code_smells', 'N/A'),
                     "technical_debt_minutes": metrics_dict.get('sqale_index', 'N/A'),
                     "maintainability_rating": metrics_dict.get('sqale_rating', 'N/A'),
-                    "reliability_rating": metrics_dict.get('reliability_rating', 'N/A'),
+                    "reliability_rating": metrics_dict.get(
+                        'reliability_rating', 'N/A'
+                    ),
                     "security_rating": metrics_dict.get('security_rating', 'N/A'),
-                    "duplicated_lines_density": metrics_dict.get('duplicated_lines_density', 'N/A') + '%' if metrics_dict.get('duplicated_lines_density') != 'N/A' else 'N/A',
+                    "duplicated_lines_density": _format_percentage_metric(
+                        metrics_dict.get('duplicated_lines_density', 'N/A')
+                    ),
                     "complexity": metrics_dict.get('complexity', 'N/A')
                 }
             }
@@ -233,7 +246,9 @@ def _register_project_metrics_tools(mcp: FastMCP):
                 "success": True,
                 "project": project_name,
                 "duplication": {
-                    "duplicated_lines_density": metrics_dict.get('duplicated_lines_density', 'N/A') + '%' if metrics_dict.get('duplicated_lines_density') != 'N/A' else 'N/A',
+                    "duplicated_lines_density": _format_percentage_metric(
+                        metrics_dict.get('duplicated_lines_density', 'N/A')
+                    ),
                     "duplicated_lines": metrics_dict.get('duplicated_lines', 'N/A'),
                     "duplicated_blocks": metrics_dict.get('duplicated_blocks', 'N/A'),
                     "duplicated_files": metrics_dict.get('duplicated_files', 'N/A')
