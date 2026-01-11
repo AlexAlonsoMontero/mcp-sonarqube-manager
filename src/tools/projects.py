@@ -317,6 +317,60 @@ def get_project_complexity_metrics(project_name: str) -> dict:
         }
 
 
+def _get_metric_trend(metric_key: str, variation: float) -> str:
+    """Determina la tendencia basada en tipo de métrica."""
+    if metric_key in ['bugs', 'vulnerabilities', 'code_smells', 'duplicated_lines_density']:
+        if variation < 0:
+            return 'improved'
+        elif variation > 0:
+            return 'worsened'
+        else:
+            return 'unchanged'
+    elif metric_key == 'coverage':
+        if variation > 0:
+            return 'improved'
+        elif variation < 0:
+            return 'worsened'
+        else:
+            return 'unchanged'
+    else:
+        return 'changed' if variation != 0 else 'unchanged'
+
+
+def _calculate_hotspot_statistics(hotspots: list) -> tuple:
+    """Calcula estadísticas de hotspots por status y resolución."""
+    status_stats = {}
+    resolution_stats = {}
+    for hotspot in hotspots:
+        status = hotspot['status']
+        status_stats[status] = status_stats.get(status, 0) + 1
+        resolution = hotspot['resolution']
+        if resolution != 'N/A':
+            resolution_stats[resolution] = resolution_stats.get(resolution, 0) + 1
+    return status_stats, resolution_stats
+
+
+def _calculate_severity_statistics(issues: list) -> dict:
+    """Calcula estadísticas de issues por severidad."""
+    severity_stats = {}
+    for issue in issues:
+        severity = issue['severity']
+        severity_stats[severity] = severity_stats.get(severity, 0) + 1
+    return severity_stats
+
+
+def _get_quality_gate_info(project_name: str) -> dict:
+    """Obtiene información del Quality Gate."""
+    try:
+        qg = get_project_quality_gate_status(project_name)
+        return {
+            "status": qg.get("quality_gate_status", "N/A"),
+            "passed": qg.get("passed", False)
+        }
+    except Exception:
+        return {"status": "N/A", "passed": False}
+
+
 def _get_metrics_info(project_name: str) -> dict:
     """Obtiene información de métricas."""
     try:
