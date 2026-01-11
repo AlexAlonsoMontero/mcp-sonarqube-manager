@@ -4,6 +4,74 @@ from cache import get_project_key_by_name
 from config import sonar
 
 
+def _format_percentage_metric(value):
+    """Formatea una métrica con porcentaje si tiene valor válido"""
+    return f"{value}%" if value != 'N/A' else 'N/A'
+
+
+def _extract_metrics_dict(measures):
+    """Extrae y convierte las métricas de la respuesta de SonarQube a un diccionario"""
+    metrics_dict = {}
+    for measure in measures.get('component', {}).get('measures', []):
+        metric_key = measure['metric']
+        value = measure.get('value', 'N/A')
+        metrics_dict[metric_key] = value
+    return metrics_dict
+
+
+def _build_metrics_response(metrics_dict):
+    """Construye la respuesta final formateando las métricas"""
+    return {
+        "lines_of_code": metrics_dict.get('ncloc', 'N/A'),
+        "coverage": _format_percentage_metric(metrics_dict.get('coverage', 'N/A')),
+        "bugs": metrics_dict.get('bugs', 'N/A'),
+        "vulnerabilities": metrics_dict.get('vulnerabilities', 'N/A'),
+        "code_smells": metrics_dict.get('code_smells', 'N/A'),
+        "technical_debt_minutes": metrics_dict.get('sqale_index', 'N/A'),
+        "duplicated_lines_density": _format_percentage_metric(metrics_dict.get('duplicated_lines_density', 'N/A'))
+    }
+
+
+def _extract_metrics_as_float(measures):
+    """Extrae métricas convirtiéndolas a float para cálculos de comparación"""
+    metrics_dict = {}
+    for measure in measures.get('component', {}).get('measures', []):
+        metric_key = measure['metric']
+        value = float(measure.get('value', 0))
+        metrics_dict[metric_key] = value
+    return metrics_dict
+
+
+def _determine_trend(metric, difference):
+    """Determina la tendencia (mejor/peor/igual) según el tipo de métrica y la diferencia"""
+    if difference == 0:
+        return "same"
+    
+    quality_metrics = ['bugs', 'vulnerabilities', 'code_smells', 'duplicated_lines_density']
+    is_quality_metric = metric in quality_metrics
+    
+    # Para métricas de calidad, diferencia negativa es mejor; para otras, positiva es mejor
+    if is_quality_metric:
+        is_better = difference < 0
+    else:
+        is_better = difference > 0
+    
+    return "better" if is_better else "worse"
+
+
+def _build_comparison_entry(base_branch, compare_branch, base_value, compare_value, metric):
+    """Construye una entrada de comparación para una métrica"""
+    difference = compare_value - base_value
+    trend = _determine_trend(metric, difference)
+    
+    return {
+        base_branch: base_value,
+        compare_branch: compare_value,
+        "difference": difference,
+        "trend": trend
+    }
+
+
 def _register_list_branches_tool(mcp: FastMCP):
     """Registra herramienta para listar branches"""
     
@@ -102,31 +170,20 @@ def _register_branch_metrics_tool(mcp: FastMCP):
                     "error": "No se pudieron obtener las métricas del branch"
                 }
             
-            metrics_dict = {}
-            for measure in measures['component'].get('measures', []):
-                metric_key = measure['metric']
-                value = measure.get('value', 'N/A')
-                metrics_dict[metric_key] = value
+            metrics_dict = _extract_metrics_dict(measures)
             
             return {
                 "success": True,
                 "project": project_name,
                 "branch": branch_name,
-                "metrics": {
-                    "lines_of_code": metrics_dict.get('ncloc', 'N/A'),
-                    "coverage": metrics_dict.get('coverage', 'N/A') + '%' if metrics_dict.get('coverage') != 'N/A' else 'N/A',
-                    "bugs": metrics_dict.get('bugs', 'N/A'),
-                    "vulnerabilities": metrics_dict.get('vulnerabilities', 'N/A'),
-                    "code_smells": metrics_dict.get('code_smells', 'N/A'),
-                    "technical_debt_minutes": metrics_dict.get('sqale_index', 'N/A'),
-                    "duplicated_lines_density": metrics_dict.get('duplicated_lines_density', 'N/A') + '%' if metrics_dict.get('duplicated_lines_density') != 'N/A' else 'N/A'
-                }
+                "metrics": _build_metrics_response(metrics_dict)
             }
         except (ValueError, KeyError):
             return {
                 "success": False,
                 "error": "Error al obtener métricas"
             }
+
 
 
 def _register_branch_listing_tools(mcp: FastMCP):
@@ -172,14 +229,13 @@ def _register_compare_branches_tool(mcp: FastMCP):
                 "duplicated_lines_density"
             ]
             
-            # Obtener métricas del base branch
+            # Obtener métricas de ambos branches
             base_measures = sonar.measures.get_component_with_specified_measures(
                 component=project_key,
                 branch=base_branch,
                 metricKeys=",".join(metrics_keys)
             )
             
-            # Obtener métricas del compare branch
             compare_measures = sonar.measures.get_component_with_specified_measures(
                 component=project_key,
                 branch=compare_branch,
@@ -192,34 +248,18 @@ def _register_compare_branches_tool(mcp: FastMCP):
                     "error": "No se pudieron obtener las métricas de uno o ambos branches"
                 }
             
-            # Extraer métricas base
-            base_dict = {}
-            for measure in base_measures.get('component', {}).get('measures', []):
-                base_dict[measure['metric']] = float(measure.get('value', 0))
+            # Extraer métricas numéricas para cálculos
+            base_dict = _extract_metrics_as_float(base_measures)
+            compare_dict = _extract_metrics_as_float(compare_measures)
             
-            # Extraer métricas compare
-            compare_dict = {}
-            for measure in compare_measures.get('component', {}).get('measures', []):
-                compare_dict[measure['metric']] = float(measure.get('value', 0))
-            
-            # Calcular diferencias
+            # Construir comparación de métricas
             comparison = {}
             for metric in metrics_keys:
                 base_value = base_dict.get(metric, 0)
                 compare_value = compare_dict.get(metric, 0)
-                difference = compare_value - base_value
-                
-                # Determinar tendencia de forma legible
-                is_quality_metric = metric in ['bugs', 'vulnerabilities', 'code_smells', 'duplicated_lines_density']
-                is_better = (difference < 0 if is_quality_metric else difference > 0)
-                trend = "better" if is_better else ("worse" if difference != 0 else "same")
-                
-                comparison[metric] = {
-                    f"{base_branch}": base_value,
-                    f"{compare_branch}": compare_value,
-                    "difference": difference,
-                    "trend": trend
-                }
+                comparison[metric] = _build_comparison_entry(
+                    base_branch, compare_branch, base_value, compare_value, metric
+                )
             
             return {
                 "success": True,
@@ -233,6 +273,7 @@ def _register_compare_branches_tool(mcp: FastMCP):
                 "success": False,
                 "error": "Error al comparar branches"
             }
+
 
 
 def _register_branch_comparison_tools(mcp: FastMCP):
