@@ -50,8 +50,9 @@ def _register_list_branches_tool(mcp: FastMCP):
         except (ValueError, KeyError):
             return {
                 "success": False,
-                "error": f"Error al listar branches"
+                "error": "Error al listar branches"
             }
+
 
 
 def _register_branch_metrics_tool(mcp: FastMCP):
@@ -124,7 +125,7 @@ def _register_branch_metrics_tool(mcp: FastMCP):
         except (ValueError, KeyError):
             return {
                 "success": False,
-                "error": f"Error al obtener métricas"
+                "error": "Error al obtener métricas"
             }
 
 
@@ -230,7 +231,7 @@ def _register_compare_branches_tool(mcp: FastMCP):
         except (ValueError, KeyError):
             return {
                 "success": False,
-                "error": f"Error al comparar branches"
+                "error": "Error al comparar branches"
             }
 
 
